@@ -1,0 +1,112 @@
+/* Minhas Finanças — adaptador Supabase
+ * Faz o app funcionar fora do Claude sem alterar o código do app:
+ * recria `claude.use('db')` (documentos + onSnapshot) e `claude.use('downloads')`.
+ * Segurança: usa SOMENTE a chave pública (anon) de config.js. A proteção real dos dados
+ * é o RLS do banco (schema.sql). NUNCA coloque a chave service_role em nenhum arquivo do site.
+ */
+(function(){
+'use strict';
+var CFG=window.FINANCAS_CONFIG||{};
+var TABLE='docs';
+function fail(msg){var o=document.getElementById('fz-erro');if(!o){o=document.createElement('div');o.id='fz-erro';o.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg,#E7EBE0);color:var(--tx,#1f2a14);font-family:inherit;text-align:center;font-size:15px;line-height:1.5';document.body.appendChild(o)}o.textContent=msg}
+function checkCfg(){
+  if(!CFG.SUPABASE_URL||!CFG.SUPABASE_ANON_KEY||/COLE_AQUI|SEU-PROJETO/.test(CFG.SUPABASE_URL+CFG.SUPABASE_ANON_KEY)){fail('Falta configurar o arquivo config.js (URL e chave anon do Supabase). Veja o LEIAME.');return false}
+  if(/service_role/i.test(CFG.SUPABASE_ANON_KEY)||/^\s*sb_secret_/i.test(CFG.SUPABASE_ANON_KEY)||(function(){try{return JSON.parse(atob(CFG.SUPABASE_ANON_KEY.split('.')[1])).role==='service_role'}catch(e){return false}})()){fail('ERRO DE SEGURANÇA: config.js contém uma chave secreta (service_role / sb_secret). Troque pela chave pública (publishable / anon).');return false}
+  return true;
+}
+var sb=null,uid=null,cache=new Map(),listeners=[],ready=null,chan=null,own=new Map();
+/* own: path -> JSON das últimas gravações feitas aqui. O Supabase devolve cada gravação como evento em tempo real;
+   ignorar esses "ecos" evita que um eco atrasado sobrescreva uma alteração mais nova. */
+function mark(path,json){var a=own.get(path)||[];a.push(json);if(a.length>20)a.shift();own.set(path,a)}
+function isEcho(path,data){var a=own.get(path);if(!a)return false;var j=JSON.stringify(data),i=a.indexOf(j);if(i<0)return false;a.splice(i,1);return true}
+
+function notify(){listeners.forEach(function(l){l()})}
+function snapDoc(path){var has=cache.has(path);return{exists:has,id:path.split('/').pop(),data:function(){return has?JSON.parse(JSON.stringify(cache.get(path))):undefined}}}
+function snapCol(col){var pre=col+'/',docs=[];cache.forEach(function(v,k){if(k.indexOf(pre)===0&&k.indexOf('/',pre.length)<0){docs.push({id:k.slice(pre.length),exists:true,data:function(){return JSON.parse(JSON.stringify(v))}})}});docs.sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0});return{docs:docs,size:docs.length,empty:!docs.length}}
+
+async function loadAll(){
+  var out=[],from=0,step=1000;
+  for(;;){
+    var r=await sb.from(TABLE).select('path,data').order('path').range(from,from+step-1);
+    if(r.error)throw r.error;
+    out=out.concat(r.data);if(r.data.length<step)break;from+=step;
+  }
+  cache=new Map();out.forEach(function(x){cache.set(x.path,x.data)});
+}
+function subscribe(){
+  if(chan)return;
+  chan=sb.channel('docs-'+uid).on('postgres_changes',{event:'*',schema:'public',table:TABLE,filter:'user_id=eq.'+uid},function(p){
+    if(p.eventType==='DELETE'){var o=p.old||{};if(!o.path||(o.user_id&&o.user_id!==uid))return;if(isEcho(o.path,'__del__'))return;cache.delete(o.path)}
+    else if(p.new&&p.new.path){if(isEcho(p.new.path,p.new.data))return;cache.set(p.new.path,p.new.data)}
+    else return;
+    notify();
+  }).subscribe(function(st){if(st==='SUBSCRIBED'){loadAll().then(notify).catch(function(){})}});
+}
+
+/* ---------- tela de login ---------- */
+function loginUI(){
+  return new Promise(function(resolve){
+    var o=document.createElement('div');o.id='fz-login';
+    o.style.cssText='position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg,#E7EBE0);font-family:inherit;color:var(--tx,#1f2a14)';
+    o.innerHTML='<form style="width:100%;max-width:340px;background:var(--card,#fff);border-radius:18px;padding:22px;box-shadow:0 8px 30px rgba(0,0,0,.15)">'+
+    '<h2 style="margin:0 0 4px;font-size:20px">Minhas Finanças</h2><div style="font-size:13px;opacity:.7;margin-bottom:14px">Entre com a sua conta</div>'+
+    '<label style="display:block;font-size:12px;margin:8px 0 4px">E-mail</label><input id="fz-e" type="email" autocomplete="username" required style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid rgba(128,128,128,.4);font-size:15px;background:transparent;color:inherit">'+
+    '<label style="display:block;font-size:12px;margin:10px 0 4px">Senha</label><input id="fz-p" type="password" autocomplete="current-password" required style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid rgba(128,128,128,.4);font-size:15px;background:transparent;color:inherit">'+
+    '<div id="fz-m" style="min-height:18px;font-size:12.5px;color:#A32D2D;margin:8px 0"></div>'+
+    '<button id="fz-b" type="submit" style="width:100%;padding:12px;border:0;border-radius:12px;font-size:15px;font-weight:600;background:#3B6D11;color:#fff;cursor:pointer">Entrar</button></form>';
+    document.body.appendChild(o);
+    var f=o.querySelector('form'),m=o.querySelector('#fz-m'),b=o.querySelector('#fz-b');
+    f.addEventListener('submit',async function(ev){ev.preventDefault();b.disabled=true;m.textContent='';
+      var r=await sb.auth.signInWithPassword({email:o.querySelector('#fz-e').value.trim(),password:o.querySelector('#fz-p').value});
+      b.disabled=false;
+      if(r.error){m.textContent='E-mail ou senha incorretos.';return}
+      o.remove();resolve(r.data.session)});
+  });
+}
+
+async function init(){
+  if(!checkCfg())throw new Error('config');
+  if(!window.supabase||!window.supabase.createClient){fail('Não foi possível carregar o Supabase. Verifique a internet e recarregue.');throw new Error('nosdk')}
+  sb=window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true}});
+  var s=(await sb.auth.getSession()).data.session;
+  if(!s)s=await loginUI();
+  uid=s.user.id;
+  sb.auth.onAuthStateChange(function(ev){if(ev==='SIGNED_OUT')location.reload()});
+  await loadAll();subscribe();
+}
+
+var db={
+  doc:function(path){return{
+    set:async function(data){
+      var clean=JSON.parse(JSON.stringify(data===undefined?null:data)),prev=cache.get(path),had=cache.has(path);
+      cache.set(path,clean);mark(path,JSON.stringify(clean));notify();
+      var r=await sb.from(TABLE).upsert({user_id:uid,path:path,data:clean,updated_at:new Date().toISOString()},{onConflict:'user_id,path'});
+      if(r.error){if(had)cache.set(path,prev);else cache.delete(path);notify();throw r.error}
+    },
+    delete:async function(){
+      var prev=cache.get(path),had=cache.has(path);cache.delete(path);mark(path,'"__del__"');notify();
+      var r=await sb.from(TABLE).delete().eq('user_id',uid).eq('path',path);
+      if(r.error){if(had)cache.set(path,prev);notify();throw r.error}
+    },
+    onSnapshot:function(cb){var fn=function(){cb(snapDoc(path))};listeners.push(fn);setTimeout(fn,0);return function(){listeners=listeners.filter(function(x){return x!==fn})}}
+  }},
+  collection:function(col){return{
+    onSnapshot:function(cb){var fn=function(){cb(snapCol(col))};listeners.push(fn);setTimeout(fn,0);return function(){listeners=listeners.filter(function(x){return x!==fn})}}
+  }}
+};
+
+function download(o){
+  var name=o.filename,type=/\.csv$/i.test(name)?'text/csv;charset=utf-8':/\.json$/i.test(name)?'application/json;charset=utf-8':'text/plain;charset=utf-8';
+  var parts=/\.csv$/i.test(name)?['﻿',o.data]:[o.data];
+  var url=URL.createObjectURL(new Blob(parts,{type:type})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(url);a.remove()},1500);
+}
+
+window.claude={use:async function(name){
+  if(name==='db'){if(!ready)ready=init();await ready;return db}
+  if(name==='downloads')return{save:async function(o){download(o)}};
+  throw new Error('capacidade desconhecida: '+name);
+}};
+window.financasSair=function(){return sb?sb.auth.signOut():Promise.resolve()};
+})();
