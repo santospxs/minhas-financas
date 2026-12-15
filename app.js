@@ -20,9 +20,11 @@ else if(a==='payone'){t.classList.add('on');await pay(id,'prepaid')}
 else if(a==='payoff')await pay(id,'payoff');
 else if(a==='undo'){t.classList.remove('on');await undo(id)}
 else if(a==='goals')goalsModal();
+else if(a==='myr'){mmYear+=+id}
+else if(a==='mhoje'){const k=todayIso().slice(0,7),i=KEYS.indexOf(k);if(i>=0&&!isHid(k)){cur=i;curKey=KEYS[cur];mmYear=null;document.getElementById('mmenu').style.display='none'}else toast('O mês de hoje não está na lista.')}
 else if(a==='copym'){document.getElementById('mmenu').style.display='none';copyMonth()}
 else if(a==='mgr'){document.getElementById('mmenu').style.display='none';monthsModal()}
-else if(a==='gom'){cur=+id;curKey=KEYS[cur];document.getElementById('mmenu').style.display='none'}
+else if(a==='gom'){cur=+id;curKey=KEYS[cur];mmYear=null;document.getElementById('mmenu').style.display='none'}
 else if(a==='addnext'||a==='addprev'){const r=Object.assign({from:KEYS[0],to:KEYS[KEYS.length-1]},cfg.range||{});const c=JSON.parse(JSON.stringify(cfg));const[y,mo]=ym(a==='addnext'?r.to:r.from);const t=y*12+mo-1+(a==='addnext'?1:-1);const nk=Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');c.range=a==='addnext'?{from:r.from,to:nk}:{from:nk,to:r.to};await save('config/main',c);if(a==='addprev'){curKey=nk}else curKey=nk;}
 else if(a==='reordL'){reordL=!reordL}
 else if(a==='reordB'){reordB=!reordB}
@@ -36,6 +38,11 @@ else if(a==='comp')compModal();
 else if(a==='pie'){if(id==='grp'){pieG=pieG==='item'?'cat':'item';pieSel=null}else if(id.startsWith('sel:')){const n=+id.slice(4);pieSel=pieSel===n?null:n}else{pieV=id;pieSel=null}}
 else if(a==='proj')projModal();
 else if(a==='flt'){flOpen=!flOpen}
+else if(a==='flf'){flPan=!flPan}
+else if(a==='bsr'){bfOpen=!bfOpen}
+else if(a==='bfl'){bfPan=!bfPan}
+else if(a==='bf'){const g=t.dataset.g;bf[g]=(id===''||bf[g]===id)?'':id}
+else if(a==='bfclr'){bf={q:'',sit:'',tipo:''}}
 else if(a==='flmore'){flMore=!flMore}
 else if(a==='flclr'){fl={q:'',acc:'',tipo:'',forma:'',cat:'',card:'',sit:''}}
 else if(a==='fl'){const g=t.dataset.g;fl[g]=(id===''||fl[g]===id)?'':id}
@@ -83,7 +90,7 @@ const isNr=()=>document.documentElement.classList.contains('nr');
 const CASHI=c=>`<svg width="20" height="18" viewBox="0 0 24 24" fill="none" stroke="${esc(c)}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></svg>`;
 function bankSq(k){if(k==='_none')return esc(bName(k));const c=bColor(k);const g=(k==='dinheiro'||k==='99')?CASHI(c):bankGlyph(c);return `<span class="bsq" style="background:color-mix(in srgb,${esc(c)} 20%,transparent)">${g}</span><span class="bsn">${esc(bName(k))}</span>`}
 const CATI=n=>/saldo/i.test(n)?['◎','#378ADD']:/quitar/i.test(n)?['✓','#639922']:/fatura/i.test(n)?['▭','#7F77DD']:/renda.*recor/i.test(n)?['↑','#3B6D11']:/renda/i.test(n)?['+','#639922']:/despesas.*recor/i.test(n)?['↻','#D33B37']:/despesas/i.test(n)?['★','#EF9F27']:['•','#888'];
-function catIc(r){if(!isNr()||r.tr)return'';const c=CATI(r.cat||'');return `<span class="cic" style="background:color-mix(in srgb,${c[1]} 20%,transparent);color:color-mix(in srgb,${c[1]} 40%,var(--tx))">${c[0]}</span>`}
+function catIc(r){return'';if(!isNr()||r.tr)return'';const c=CATI(r.cat||'');return `<span class="cic" style="background:color-mix(in srgb,${c[1]} 20%,transparent);color:color-mix(in srgb,${c[1]} 40%,var(--tx))">${c[0]}</span>`}
 function vBadge(d){const n=Math.round((Date.parse(d)-Date.parse(todayIso()))/864e5);const u=n<=1?['#FCEBEB','#A32D2D']:n<=2?['#FAEEDA','#854F0B']:['#E6F1FB','#185FA5'];return `<span class="rdt" style="background:${u[0]};color:${u[1]};margin-right:8px">${esc(sd(d))}</span>`}
 function nrAccs(m){if(!isNr())return'';const ord=bOrder();const rows=ord.filter(k=>Math.abs(m.acc[k]||0)>0.004);if(!rows.length)return'';return `<div class="nra"><div class="nrah"><b>Contas</b><button type="button" class="btn sm2" data-a="contas">Ver todas ›</button></div>${rows.map(k=>`<div class="nrar"><span>${bankSq(k)}</span><b>${money(m.acc[k])}</b></div>`).join('')}</div>`}
 function cardSkin(n){return cardSkinX((cfg&&cfg.cards.find(x=>x.name===n))||{},colorOf(n))}

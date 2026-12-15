@@ -26,11 +26,11 @@ m.querySelector('#pl').innerHTML=`<h3 style="margin:0 0 4px">Pagamentos antecipa
 m.querySelector('#pl').addEventListener('click',ev=>{const b=ev.target.closest('[data-pl]');if(!b)return;const en=entries.find(z=>z.id===b.dataset.pl);if(!en)return;close();setTimeout(()=>entryModal(en),50)});
 })}
 function entryModal(e,preset){
-e=e||{};const mk=KEYS[cur];const isNew=!e.id;const isTr=e.kind==='transfer';const st={pay:e.pay||(preset&&preset.pay)||null,from:isTr?nb(e.from):null,to:isTr?nb(e.to):null};
+e=e||{};const mk=KEYS[cur];const isNew=!e.id;const isTr=e.kind==='transfer';const st={pay:e.pay||(preset&&preset.pay)||null,from:isTr?nb(e.from):null,to:isTr?nb(e.to):null,ic:(e.id&&entries.find(x=>x.id===e.id)||{}).ic||null};
 const d=e.date||preset&&preset.date||(mk===new Date().toISOString().slice(0,7)?new Date().toISOString().slice(0,10):mk+'-01');
 const p=preset||{};const isPreM=!!(e.prepay||e.cat==='Pagar fatura'||p.prepay);const pf0=e.for||e.month||mk;const pfOpts=KEYS.map(k=>`<option value="${k}"${k===pf0?' selected':''}>${esc(MLONG[ym(k)[1]-1][0].toUpperCase()+MLONG[ym(k)[1]-1].slice(1))} ${ym(k)[0]}</option>`).join('');const tp0=isTr?'Transferência':(e.type||p.type||'Saída');
 modal(`<h3>${isNew?'Novo lançamento':'Editar lançamento'}</h3>
-<label class="f">Nome<input id="n" value="${esc(isTr&&e.name==='Transferência'?'':(e.name||p.name||''))}" placeholder="Ex.: Mercado"></label>
+<label class="f">Nome<input id="n" value="${esc(isTr&&e.name==='Transferência'?'':(e.name||p.name||''))}" placeholder="Ex.: Mercado"></label><div id="icp"></div>
 <div class="two"><label class="f">Data<input id="d" type="date" value="${esc(d)}"></label><label class="f">Valor<input id="v" inputmode="decimal" value="${e.value!=null?String(e.value).replace('.',','):(p.value||'')}" placeholder="0,00"></label></div>
 <div class="two"><label class="f">Tipo<select id="t">${optList(['Saída','Entrada','Transferência'],tp0)}</select></label><label class="f" id="cw">Categoria<select id="c">${optList(catNames(e.cat),e.cat||p.cat||'Despesas Extras')}</select></label></div>
 <label class="f">Motivo (opcional)<input id="w" value="${esc(e.why||'')}" placeholder="Ex.: Pagamento do freela do site"></label>
@@ -45,9 +45,9 @@ if(tr){if(!st.from||!st.to){alert2(m,'Escolha a conta de origem e a de destino.'
 const av=(month(mk).acc[st.from]||0)+((isTr&&e.paid&&nb(e.from)===st.from)?(e.value||0):0);if(pd&&v>av+0.004){alert2(m,'A conta '+bName(st.from)+' só tem '+money(av)+' neste mês.');return false}}
 const id=e.id||uid();const why=m.querySelector('#w').value.trim();
 const doc={month:e.month||mk,date,name,type:t,cat:tr?'Transferência':m.querySelector('#c').value,card:tr?'':m.querySelector('#k').value,value:v,paid:pd,ord:e.ord||Date.now(),link:e.link||null,kind:tr?'transfer':(e.kind==='transfer'?null:(e.kind||null)),pay:tr?null:(st.pay||null)};
-if(isPreM&&t==='Saída'&&!tr){doc.prepay=true;doc.for=m.querySelector('#pf').value}if(why)doc.why=why;if(tr){doc.from=st.from;doc.to=st.to}if(e.late&&!tr&&t==='Saída')doc.late=e.late;
+if(isPreM&&t==='Saída'&&!tr){doc.prepay=true;doc.for=m.querySelector('#pf').value}if(why)doc.why=why;if(!tr&&icN(st.ic))doc.ic=icN(st.ic);if(tr){doc.from=st.from;doc.to=st.to}if(e.late&&!tr&&t==='Saída')doc.late=e.late;
 await save('entries/'+id,doc)},
-(m,close)=>{const innF=()=>m.querySelector('#t').value==='Entrada';const pp=wirePay(m,st,innF);
+(m,close)=>{const innF=()=>m.querySelector('#t').value==='Entrada';const pp=wirePay(m,st,innF);const ipk=icPicker(m.querySelector('#icp'),st,()=>m.querySelector('#n').value,()=>({type:m.querySelector('#t').value,card:m.querySelector('#k')&&m.querySelector('#k').value,cat:m.querySelector('#c')&&m.querySelector('#c').value,tr:m.querySelector('#t').value==='Transferência'}));['#n','#t','#c','#k'].forEach(q=>{const el=m.querySelector(q);if(el){el.addEventListener('input',ipk.refresh);el.addEventListener('change',ipk.refresh)}});
 const trP=()=>{['trf','trt'].forEach(id=>{const key=id==='trf'?'from':'to';m.querySelector('#'+id).innerHTML=bOrder().map(b=>`<button type="button" data-b="${esc(b)}" class="acc ${st[key]===b?'on':''}" style="background:${esc(bColor(b))};color:${esc(onC(bColor(b)))}">${esc(bName(b))}</button>`).join('')});m.querySelector('#trfb').textContent=st.from?'Saldo em '+bName(st.from)+': '+money(month(mk).acc[st.from]||0):''};
 ['trf','trt'].forEach(id=>m.querySelector('#'+id).addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const key=id==='trf'?'from':'to';st[key]=st[key]===t.dataset.b?null:t.dataset.b;trP()}));
 const sync=()=>{const t=m.querySelector('#t').value,tr=t==='Transferência';m.querySelector('#cw').style.display=tr?'none':'';m.querySelector('#nrw').style.display=tr?'none':'';{const pw=m.querySelector('#prw');if(pw)pw.style.display=t==='Saída'?'':'none'}m.querySelector('#payw').style.display=tr?'none':'';m.querySelector('#trw').style.display=tr?'block':'none';m.querySelector('#pdl').textContent=tr?'Já foi feita':'Já foi pago';m.querySelector('#pml').textContent=t==='Entrada'?'Forma':'Como foi pago';m.querySelector('#n').placeholder=tr?'Opcional':'Ex.: Mercado';pp();trP()};

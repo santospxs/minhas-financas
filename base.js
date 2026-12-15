@@ -17,7 +17,7 @@ const num=s=>{s=String(s==null?'':s).trim();if(!s)return null;if(s.includes(',')
 const ym=k=>k.split('-').map(Number);
 const diff=(a,b)=>{const[x,y]=ym(a),[p,q]=ym(b);return(p-x)*12+q-y};
 const sd=iso=>{if(!iso)return'';const[y,m,d]=iso.split('-').map(Number);return d+' '+MN[m-1]};
-const T=o=>o==null?o:JSON.parse(JSON.stringify(o));let showHid=false,firstLoadDone=false,accOpen=false,accSel=null,vencOpen=false,pieV='all',pieG='item',pieSel=null,flOpen=false,flMore=false,fl={q:'',acc:'',tipo:'',forma:'',cat:'',card:'',sit:''},toastT=0;
+const T=o=>o==null?o:JSON.parse(JSON.stringify(o));let showHid=false,firstLoadDone=false,accOpen=false,accSel=null,vencOpen=false,pieV='all',pieG='item',pieSel=null,mmYear=null,flOpen=false,flPan=false,flMore=false,bfOpen=false,bfPan=false,bf={q:'',sit:'',tipo:''},fl={q:'',acc:'',tipo:'',forma:'',cat:'',card:'',sit:''},toastT=0;
 const realMk=()=>new Date().toISOString().slice(0,7);
 const isHid=k=>{const c=cfg||{};return (c.hidden||[]).includes(k)||(!!c.autoHide&&k<realMk()&&!(c.shown||[]).includes(k))};
 const visIdx=()=>KEYS.map((k,i)=>i).filter(i=>!isHid(KEYS[i])||i===cur);
@@ -37,6 +37,7 @@ function onC(h){h=String(h||'#888').replace('#','');if(h.length===3)h=h.split(''
 const SUMDEF=[{id:'prev',label:'Saldo anterior',src:'prev',color:'b',full:true,on:true},{id:'td',label:'Total de despesas',src:'out',color:'r',full:true,on:true},{id:'rr',label:'Renda recorrente',src:'cat',cat:'Renda Recorrente',color:'g',on:true},{id:'re',label:'Renda extra',src:'cat',cat:'Renda Extra',color:'g',on:true},{id:'dr',label:'Despesas recorrentes',src:'cat',cat:'Despesas Recorrentes',color:'a',on:true},{id:'de',label:'Despesas extras',src:'cat',cat:'Despesas Extras',color:'p',on:true}];
 const TCOL=[['h','#3B6D11'],['r','#B3302F'],['g','#639922'],['b','#378ADD'],['a','#E24B4A'],['p','#EF9F27'],['v','#7F77DD'],['t','#1D9E75'],['n','#888780']];
 const CHDEF=[['sp','Saldo do mês anterior','#378ADD',1],['rr','Renda recorrente','#2E9E3A',1],['re','Renda extra','#8FD14F',1],['dr','Despesas recorrentes','#E01E1E',1],['de','Despesas extras','#F28C0F',1],['rest','Restante do mês','#639922',0]];
+const chOpt=()=>{const o=(cfg&&cfg.chartOpt)||{};return{type:['pizza','rosca','barras'].includes(o.type)?o.type:'pizza',pct:o.pct!==false,sort:!!o.sort,tot:!!o.tot,first:o.first==='out'?'out':'all'}};let pieInit=false;
 const chartOf=()=>{const sv=(cfg&&cfg.chart)||[];return CHDEF.map(d=>{const o=sv.find(x=>x.k===d[0])||{};return{k:d[0],label:d[1],color:o.color||d[2],on:o.on==null?!!d[3]:!!o.on}})};
 const chVal=(k,m)=>k==='sp'?Math.max(0,m.prev||0):k==='rr'?(m.by['Renda Recorrente']||0):k==='re'?(m.by['Renda Extra']||0):k==='dr'?(m.by['Despesas Recorrentes']||0):k==='de'?(m.by['Despesas Extras']||0):Math.max(0,m.restante);
 const sumOf=()=>(cfg&&cfg.summary&&cfg.summary.length)?cfg.summary.map(t=>t.id==='td'&&t.color==='n'?{...t,color:'r'}:t):SUMDEF;

@@ -23,24 +23,36 @@ document.addEventListener('click',e=>{if(vencOpen&&!e.target.closest('.vwrap')&&
 function flActive(){return Object.keys(fl).some(k=>fl[k])}
 function flMatch(r){if(fl.q){const q=norm(fl.q);if(!norm(r.name).includes(q)&&!norm(r.why).includes(q))return false}
 if(fl.acc){if(r.tr){if(r.tr.from!==fl.acc&&r.tr.to!==fl.acc)return false}else if(bucketOf(r.pay)!==fl.acc)return false}
-if(fl.tipo==='in'&&(r.tr||r.type!=='Entrada'))return false;if(fl.tipo==='out'&&(r.tr||r.type!=='Saída'))return false;if(fl.tipo==='tr'&&!r.tr)return false;
+if(fl.tipo==='sal'&&(r.tr||r.cat!=='Saldo mês anterior'))return false;if(fl.tipo==='in'&&(r.tr||r.type!=='Entrada'))return false;if(fl.tipo==='out'&&(r.tr||r.type!=='Saída'))return false;if(fl.tipo==='tr'&&!r.tr)return false;
 if(fl.forma&&(r.tr||!r.pay||r.pay.m!==fl.forma))return false;
 if(fl.cat&&r.cat!==fl.cat)return false;if(fl.card&&r.card!==fl.card)return false;
 if(fl.sit==='paid'&&!r.paid)return false;if(fl.sit==='open'&&r.paid)return false;return true}
+function flActiveF(){return Object.keys(fl).some(k=>k!=='q'&&fl[k])}
+function flSearchHtml(rows){return `<div class="fls"><input id="flq" type="search" autocomplete="off" placeholder="Buscar por nome…" value="${esc(fl.q)}"><div class="flf"><span>${rows.length} ${rows.length===1?'lançamento':'lançamentos'}</span><button type="button" data-a="flclr">Limpar</button></div></div>`}
 function flPanelHtml(m,rows){const ch=(g,v,l)=>`<button type="button" class="fc ${(fl[g]||'')===v?'on':''}" data-a="fl" data-g="${g}" data-id="${esc(v)}">${esc(l)}</button>`;
 let en=0,sa=0;rows.forEach(r=>{if(!r.paid||r.cat==='Saldo mês anterior')return;const v=r.value||0;if(r.tr){if(fl.acc){if(r.tr.to===fl.acc)en+=v;if(r.tr.from===fl.acc)sa+=v}}else if(r.type==='Entrada')en+=v;else sa+=v});
 const an=fl.acc?bName(fl.acc):'';const fo=fl.forma?' ('+({pix:'Pix',debito:'Débito',dinheiro:'Dinheiro'}[fl.forma])+')':'';
 const cats=(cfg.categories||[]).filter(c=>c!=='Pagar fatura'&&c!=='Saldo mês anterior');
-const more=flMore||fl.cat||fl.card||fl.sit;
-return `<div class="flp"><input id="flq" type="search" autocomplete="off" placeholder="Buscar por nome…" value="${esc(fl.q)}">
-<div class="fl-l">Conta</div>${ch('acc','','Todas')}${bOrder().map(b=>ch('acc',b,bName(b))).join('')}
-<div class="fl-l">Tipo</div>${ch('tipo','','Todos')}${ch('tipo','in','Entradas')}${ch('tipo','out','Saídas')}${ch('tipo','tr','Transferências')}
+const more=flMore||fl.acc||fl.forma||fl.cat||fl.card;
+return `<div class="flp">
+<div class="fl-l">Tipo</div>${ch('tipo','','Todos')}${ch('tipo','in','Entradas')}${ch('tipo','out','Despesas')}${ch('tipo','sal','Saldo anterior')}${ch('tipo','tr','Transferências')}
+<div class="fl-l">Situação</div>${ch('sit','','Todos')}${ch('sit','paid','Pagos')}${ch('sit','open','A pagar')}
+<div style="margin-top:8px"><button type="button" class="fc" data-a="flmore">${more?'− Menos filtros':'+ Mais filtros'}</button></div>
+${more?`<div class="fl-l">Conta</div>${ch('acc','','Todas')}${bOrder().map(b=>ch('acc',b,bName(b))).join('')}
 <div class="fl-l">Forma</div>${ch('forma','','Todas')}${ch('forma','pix','Pix')}${ch('forma','debito','Débito')}${ch('forma','dinheiro','Dinheiro')}
-${more?`<div class="fl-l">Categoria</div><select data-fs="cat"><option value="">Todas</option>${cats.map(c=>`<option ${fl.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select><div class="fl-l">Cartão</div><select data-fs="card"><option value="">Todos</option>${cfg.cards.map(c=>`<option ${fl.card===c.name?'selected':''}>${esc(c.name)}</option>`).join('')}</select><div class="fl-l">Situação</div>${ch('sit','','Todas')}${ch('sit','paid','Pagos')}${ch('sit','open','A pagar')}`:`<div style="margin-top:6px"><button type="button" class="fc" data-a="flmore">+ Mais filtros</button></div>`}
+<div class="fl-l">Categoria</div><select data-fs="cat"><option value="">Todas</option>${cats.map(c=>`<option ${fl.cat===c?'selected':''}>${esc(c)}</option>`).join('')}</select><div class="fl-l">Cartão</div><select data-fs="card"><option value="">Todos</option>${cfg.cards.map(c=>`<option ${fl.card===c.name?'selected':''}>${esc(c.name)}</option>`).join('')}</select>`:''}
 <div class="fsm"><div class="in">Entrou${an?' em '+esc(an):''}<b>${money(en)}</b></div><div class="out">Saiu${an?' de '+esc(an):''}${esc(fo)}<b>${money(sa)}</b></div></div>
 <div class="hint" style="margin:4px 0 0">Conta só o que já foi pago.</div>
 <div class="flf"><span>${rows.length} ${rows.length===1?'lançamento':'lançamentos'}</span><button type="button" data-a="flclr">Limpar filtros</button></div></div>`}
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='flq'){fl.q=t.value;const p=t.selectionStart;render();const n=document.getElementById('flq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
+/* Compras e empréstimos: pesquisa e filtro (nome, situação neste mês, tipo) */
+function bfMatch(x,fpd){const p=x.p;if(bf.q){const q=norm(bf.q);if(!norm(p.name).includes(q))return false}
+if(bf.sit){const ip=!!(x.paid||(fpd&&fpd.has&&fpd.has(p.card)));if(bf.sit==='paid'&&!ip)return false;if(bf.sit==='open'&&ip)return false}
+if(bf.tipo){const n=+p.n||0;if(bf.tipo==='parc'&&!(n>1))return false;if(bf.tipo==='mens'&&n!==0)return false;if(bf.tipo==='vista'&&n!==1)return false}return true}
+function bfPanelsHtml(cnt){const ch=(g,v,l)=>`<button type="button" class="fc ${(bf[g]||'')===v?'on':''}" data-a="bf" data-g="${g}" data-id="${esc(v)}">${esc(l)}</button>`;let h='';
+const ft=`<div class="flf"><span>${cnt} ${cnt===1?'item':'itens'}</span><button type="button" data-a="bfclr">Limpar</button></div>`;
+if(bfOpen)h+=`<div class="fls"><input id="bfq" type="search" autocomplete="off" placeholder="Buscar por nome…" value="${esc(bf.q)}">${ft}</div>`;
+if(bfPan)h+=`<div class="flp"><div class="fl-l">Situação neste mês</div>${ch('sit','','Todas')}${ch('sit','paid','Pagas')}${ch('sit','open','A pagar')}<div class="fl-l">Tipo</div>${ch('tipo','','Todos')}${ch('tipo','parc','Parceladas')}${ch('tipo','mens','Mensais')}${ch('tipo','vista','À vista')}${ft}</div>`;return h}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='bfq'){bf.q=t.value;const p=t.selectionStart;render();const n=document.getElementById('bfq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}if(t&&t.id==='flq'){fl.q=t.value;const p=t.selectionStart;render();const n=document.getElementById('flq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.fs){fl[t.dataset.fs]=t.value;render()}});
 
 async function dupEntry(kind,id){const mk=KEYS[cur];const m0=month(mk);const r=kind==='model'?m0.model.find(x=>x.id===id):m0.free.find(x=>x.id===id);if(!r)return;const src=kind==='free'?entries.find(x=>x.id===id):null;
