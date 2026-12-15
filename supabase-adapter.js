@@ -24,24 +24,66 @@ function notify(){listeners.forEach(function(l){l()})}
 function snapDoc(path){var has=cache.has(path);return{exists:has,id:path.split('/').pop(),data:function(){return has?JSON.parse(JSON.stringify(cache.get(path))):undefined}}}
 function snapCol(col){var pre=col+'/',docs=[];cache.forEach(function(v,k){if(k.indexOf(pre)===0&&k.indexOf('/',pre.length)<0){docs.push({id:k.slice(pre.length),exists:true,data:function(){return JSON.parse(JSON.stringify(v))}})}});docs.sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0});return{docs:docs,size:docs.length,empty:!docs.length}}
 
-async function loadAll(){
+async function fetchAll(){
   var out=[],from=0,step=1000;
   for(;;){
     var r=await sb.from(TABLE).select('path,data').order('path').range(from,from+step-1);
     if(r.error)throw r.error;
     out=out.concat(r.data);if(r.data.length<step)break;from+=step;
   }
-  cache=new Map();out.forEach(function(x){cache.set(x.path,x.data)});
+  var m=new Map();out.forEach(function(x){m.set(x.path,x.data)});
+  return m;
 }
+async function loadAll(){cache=await fetchAll()}
 function subscribe(){
   if(chan)return;
   chan=sb.channel('docs-'+uid).on('postgres_changes',{event:'*',schema:'public',table:TABLE,filter:'user_id=eq.'+uid},function(p){
     if(p.eventType==='DELETE'){var o=p.old||{};if(!o.path||(o.user_id&&o.user_id!==uid))return;if(isEcho(o.path,'__del__'))return;cache.delete(o.path)}
     else if(p.new&&p.new.path){if(isEcho(p.new.path,p.new.data))return;cache.set(p.new.path,p.new.data)}
     else return;
-    notify();
-  }).subscribe(function(st){if(st==='SUBSCRIBED'){loadAll().then(notify).catch(function(){})}});
+    notify();remoteNote();
+  }).subscribe(function(st){
+    if(st==='SUBSCRIBED'){resync('canal')}
+    else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){/* a reconexão traz SUBSCRIBED de novo; ao voltar ao app ou à internet ressincronizamos */}
+  });
 }
+
+/* ---------- sincronização: avisos e ressincronização ---------- */
+var inflight=0,lastSync=0,noteAt=0,syncing=false;
+function say(msg){try{if(typeof window.toast==='function')window.toast(msg)}catch(e){}}
+function remoteNote(){var t=Date.now();if(t-noteAt<4000)return;noteAt=t;say('Atualizado: alguém (outro aparelho seu) alterou dados.')}
+/* Busca tudo de novo e só troca o que está na tela se algo for diferente.
+   Não roda enquanto há gravação em andamento (para não desfazer uma alteração que ainda está sendo salva). */
+async function resync(why){
+  if(!sb||!uid||syncing)return;
+  if(inflight>0){setTimeout(function(){resync(why)},800);return}
+  var t=Date.now();if(why!=='canal'&&t-lastSync<1000)return;
+  syncing=true;
+  try{
+    var m=await fetchAll();
+    if(inflight>0){syncing=false;setTimeout(function(){resync(why)},800);return}
+    var changed=m.size!==cache.size;
+    if(!changed){m.forEach(function(v,k){if(!changed&&JSON.stringify(cache.get(k))!==JSON.stringify(v))changed=true})}
+    lastSync=Date.now();
+    if(changed){cache=m;notify();if(why!=='canal'||ready_once)say('Dados atualizados (houve mudanças em outro aparelho).')}
+    ready_once=true;
+  }catch(e){/* sem internet agora: tenta de novo quando voltar */}
+  syncing=false;
+}
+var ready_once=false;
+function offBanner(on){
+  var b=document.getElementById('fz-off');
+  if(!on){if(b)b.remove();return}
+  if(b)return;
+  b=document.createElement('div');b.id='fz-off';b.setAttribute('role','status');
+  b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:99998;padding:max(6px,env(safe-area-inset-top)) 12px 6px;text-align:center;font-size:12.5px;font-weight:600;background:#B3302F;color:#fff';
+  b.textContent='Sem internet — o que você alterar agora pode não ser salvo.';
+  document.body.appendChild(b);
+}
+window.addEventListener('offline',function(){offBanner(true)});
+window.addEventListener('online',function(){offBanner(false);resync('online')});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible')resync('voltou')});
+if(typeof navigator!=='undefined'&&navigator.onLine===false){document.addEventListener('DOMContentLoaded',function(){offBanner(true)})}
 
 /* ---------- tela de login ---------- */
 function loginUI(){
@@ -80,12 +122,16 @@ var db={
     set:async function(data){
       var clean=JSON.parse(JSON.stringify(data===undefined?null:data)),prev=cache.get(path),had=cache.has(path);
       cache.set(path,clean);mark(path,JSON.stringify(clean));notify();
-      var r=await sb.from(TABLE).upsert({user_id:uid,path:path,data:clean,updated_at:new Date().toISOString()},{onConflict:'user_id,path'});
+      inflight++;var r;
+      try{r=await sb.from(TABLE).upsert({user_id:uid,path:path,data:clean,updated_at:new Date().toISOString()},{onConflict:'user_id,path'})}
+      catch(e){r={error:e}}finally{inflight--}
       if(r.error){if(had)cache.set(path,prev);else cache.delete(path);notify();throw r.error}
     },
     delete:async function(){
       var prev=cache.get(path),had=cache.has(path);cache.delete(path);mark(path,'"__del__"');notify();
-      var r=await sb.from(TABLE).delete().eq('user_id',uid).eq('path',path);
+      inflight++;var r;
+      try{r=await sb.from(TABLE).delete().eq('user_id',uid).eq('path',path)}
+      catch(e){r={error:e}}finally{inflight--}
       if(r.error){if(had)cache.set(path,prev);notify();throw r.error}
     },
     onSnapshot:function(cb){var fn=function(){cb(snapDoc(path))};listeners.push(fn);setTimeout(fn,0);return function(){listeners=listeners.filter(function(x){return x!==fn})}}
