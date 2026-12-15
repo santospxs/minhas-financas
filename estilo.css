@@ -208,3 +208,7 @@ html.dk .row .ico{width:28px;height:28px;border-radius:9px}
 .pbars{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;width:100%}.pb{display:grid;grid-template-columns:minmax(60px,32%) 1fr auto;gap:8px;align-items:center;font-size:12px;cursor:pointer}.pbn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pbt{background:var(--soft);border-radius:6px;height:12px;overflow:hidden}.pbt i{display:block;height:100%;border-radius:6px}.pbp{font-weight:600;min-width:34px;text-align:right}
 .stab button span svg,.gl .gi svg{vertical-align:-3px}
 @media (max-width:420px){.card>h2:has(.ibt){flex-wrap:nowrap;gap:6px}.card>h2 .ttl2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto}.card>h2 .btns{flex-wrap:nowrap;gap:5px;flex:none}.btn.sm2.ibt{min-width:30px;height:32px;padding:0 6px}}
+
+/* 1.2.2: aviso de atraso dentro da coluna Resumo; pílula de backup que não cobre o mês; botões de largura centralizados */
+@media (min-width:641px){.tl .vwrap{max-width:320px}.vbtn{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:0 8px}.tr{min-width:0}.tr>*{flex:none}.tr>#bkpill{flex:0 1 auto;min-width:0;display:flex}.bkpill{min-width:0;max-width:100%}.bkpill .bkt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.bkpill>*{flex:none}.bkpill>.bkt{flex:0 1 auto}}
+#wsel button{display:flex;align-items:center;justify-content:center;text-align:center}

@@ -103,7 +103,12 @@ for(const k of ['cards','model','categories'])if(b.cfg[k]!==undefined&&!Array.is
 const bad=k=>/^(__proto__|constructor|prototype)$/.test(k);
 for(const [col,list] of [['purchases',b.purchases],['entries',b.entries]]){if(list===undefined)continue;if(!Array.isArray(list))return col+' inválido';const seen=new Set();for(const x of list){if(!isO(x)||typeof x.id!=='string'||!x.id||x.id.includes('/')||bad(x.id))return col+': item sem identificação válida';if(seen.has(x.id))return col+': identificação repetida';seen.add(x.id);if(typeof x.name!=='string')return col+': item sem nome';if(col==='purchases'&&(typeof x.total!=='number'||!isFinite(x.total)))return 'compra "'+x.name+'" com valor inválido';if(col==='entries'&&(x.value!=null&&(typeof x.value!=='number'||!isFinite(x.value))||x.date!==undefined&&!isD(x.date)))return 'lançamento "'+x.name+'" inválido'}}
 if(b.ovr!==undefined){if(!isO(b.ovr))return 'ajustes inválidos';for(const k of Object.keys(b.ovr))if(bad(k)||!isO(b.ovr[k]))return 'ajuste "'+k+'" inválido'}return null}
-async function restoreBackup(b){if(!b||b.app!=='minhas-financas'||!b.cfg)throw new Error('x');await save('config/main',b.cfg);const sync=async(col,list,cur0)=>{const ids=new Set(list.map(x=>x.id));for(const x of cur0)if(!ids.has(x.id))await del(col+'/'+x.id);for(const x of list){const d={...x};delete d.id;await save(col+'/'+x.id,d)}};await sync('purchases',b.purchases||[],purchases);await sync('entries',b.entries||[],entries);const ok=new Set(Object.keys(b.ovr||{}));for(const k of Object.keys(ovr))if(!ok.has(k))await del('ovr/'+k);for(const k of ok)await save('ovr/'+k,b.ovr[k])}
+async function restoreBackup(b,onP){if(!b||b.app!=='minhas-financas'||!b.cfg)throw new Error('x');
+const ops=[];const plan=(col,list,cur0)=>{const ids=new Set(list.map(x=>x.id));for(const x of cur0)if(!ids.has(x.id))ops.push(()=>del(col+'/'+x.id));for(const x of list){const d={...x};delete d.id;ops.push(()=>save(col+'/'+x.id,d))}};
+plan('purchases',b.purchases||[],purchases.slice());plan('entries',b.entries||[],entries.slice());const ok=new Set(Object.keys(b.ovr||{}));for(const k of Object.keys(ovr))if(!ok.has(k))ops.push(()=>del('ovr/'+k));for(const k of ok)ops.push(()=>save('ovr/'+k,b.ovr[k]));
+const tot=ops.length+1;let dn=0;const tick=()=>{dn++;if(onP)try{onP(dn,tot)}catch(e){}};
+await save('config/main',b.cfg);tick();
+let n=0;const run=async()=>{while(n<ops.length){const f=ops[n++];await f();tick()}};await Promise.all([run(),run(),run(),run()])}
 
 const TRS=`
 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
