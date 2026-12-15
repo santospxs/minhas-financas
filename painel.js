@@ -117,4 +117,4 @@ async function undoAct(id,force){const a=UH.find(x=>x.id===id);if(!a)return'gone
 if(!force&&a.ch.some(c=>{const cu=curOf(c.p);return !(cu===undefined&&c.after===undefined)&&(cu===undefined||c.after===undefined||sk(cu)!==sk(c.after))}))return'conflict';
 noU++;try{for(const c of a.ch.slice().reverse()){if(c.p==='config/main'){cfg=c.before?T(c.before):cfg;await rawSave(c.p,c.before)}else if(c.before===undefined)await rawDel(c.p);else await rawSave(c.p,c.before)}}finally{noU--}
 UH=UH.filter(x=>x.id!==id);uPersist();try{buildKeys();bump();rr()}catch(e){}return'ok'}
-const save=(p,d)=>{rec(p,d);return rawSave(p,d)};const del=p=>{rec(p,undefined);return rawDel(p)};
+const save=(p,d)=>{rec(p,d);if(typeof bkCnt==='function')bkCnt(p,d);return rawSave(p,d)};const del=p=>{rec(p,undefined);if(typeof bkCnt==='function')bkCnt(p,undefined);return rawDel(p)};

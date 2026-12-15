@@ -32,7 +32,7 @@ else if(a==='reordC'){reordC=!reordC}
 else if(a==='venc'){vencOpen=!vencOpen}
 else if(a==='vitem'){vencOpen=false;const pp=id.split('|');const vk=pp[0],vkind=pp[1],vid=pp.slice(2).join('|');const vi=KEYS.indexOf(vk);if(vi>=0){cur=vi;curKey=vk;render();detailModal(vkind,vid)}}
 else if(a==='bknow'){await backupNow()}
-else if(a==='bkx'){await saveCfgPatch(c=>{c.bkHide=new Date().toISOString()})}
+else if(a==='bkx'){bkQ++;try{await saveCfgPatch(c=>{c.bkHide=new Date().toISOString()})}finally{bkQ--}}
 else if(a==='contas')contasModal();
 else if(a==='comp')compModal();
 else if(a==='pie'){if(id==='grp'){pieG=pieG==='item'?'cat':'item';pieSel=null}else if(id.startsWith('sel:')){const n=+id.slice(4);pieSel=pieSel===n?null:n}else{pieV=id;pieSel=null}}
