@@ -212,3 +212,6 @@ html.dk .row .ico{width:28px;height:28px;border-radius:9px}
 /* 1.2.2: aviso de atraso dentro da coluna Resumo; pílula de backup que não cobre o mês; botões de largura centralizados */
 @media (min-width:641px){.tl .vwrap{max-width:320px}.vbtn{max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:12px;padding:0 8px}.tr{min-width:0}.tr>*{flex:none}.tr>#bkpill{flex:0 1 auto;min-width:0;display:flex}.bkpill{min-width:0;max-width:100%}.bkpill .bkt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.bkpill>*{flex:none}.bkpill>.bkt{flex:0 1 auto}}
 #wsel button{display:flex;align-items:center;justify-content:center;text-align:center}
+
+/* 1.2.3: com texto Pequeno/Grande o conteúdo (#app) muda de largura; o cabeçalho acompanha para o aviso de atraso ficar alinhado ao Resumo */
+@media (min-width:641px){html:not(.nr) .top{padding-left:calc(16px + (min(var(--mw),100%) - min(var(--mw) * var(--az,1),100%))/2);padding-right:calc(16px + (min(var(--mw),100%) - min(var(--mw) * var(--az,1),100%))/2)}}
