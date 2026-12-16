@@ -86,11 +86,12 @@ if(k==='late'){const r=month(KEYS[cur]).late.find(x=>x.id===id);if(!r)return;con
 if(k==='model'){const r=month(KEYS[cur]).model.find(x=>x.id===id);const o={...(ovr[id]||{})};o.paid=!(r&&r.paid);await save('ovr/'+id,o)}
 else{const e=entries.find(x=>x.id===id);if(!e)return;const n={...e,paid:!e.paid};delete n.id;await save('entries/'+id,n)}}
 function buyModal(p){
-p=p||{};const isNew=!p.id;const mk=KEYS[cur];const bst={ic:p.ic||null};
+p=p||{};const isNew=!p.id;const mk=KEYS[cur];const bst={ic:p.ic||null};let tagCtl=null;
 const stMk=(first,date)=>{const s0=first||String(date||'').slice(0,7);return s0&&s0>mk?s0:mk};const fOpts=(()=>{const t=(typeof todayIso==='function'?todayIso():new Date().toISOString().slice(0,10)).slice(0,7);const L=[0,1,2,3,4].map(i=>addM(t,i)).filter(k=>KEYS.includes(k));if(p.first&&!L.includes(p.first))L.push(p.first);return L.sort()})();const stNow=p.id?(()=>{const r=inst(p,stMk(p.first,p.date));return r?(r.pending?'pend':'ok'):'ok'})():'ok';
 const rec=p.n===0;
 modal(`<h3>${isNew?'Nova compra':'Editar compra'}</h3>
-<label class="f">Compra<input id="n" value="${esc(p.name||'')}" placeholder="Ex.: TV"></label><div id="icp"></div>
+<label class="f nmf">Compra<input id="n" value="${esc(p.name||'')}" placeholder="Ex.: TV"></label><div id="icp"></div>
+<div id="tgw"></div>
 <div class="two"><label class="f">Cartão<select id="k">${optList(cfg.cards.map(c=>c.name),p.card||'')}</select></label><label class="f">Data da compra<input id="d" type="date" value="${esc(p.date||new Date().toISOString().slice(0,10))}"></label></div>
 <label class="f">Tipo de compra<select id="ty"><option value="par" ${rec?'':'selected'}>Parcelada ou à vista</option><option value="rec" ${rec?'selected':''}>Recorrente (todo mês, sem fim)</option></select></label>
 <div class="two"><label class="f"><span id="lt">${rec?'Valor mensal':'Valor total'}</span><input id="t" inputmode="decimal" value="${p.total!=null?String(p.total).replace('.',','):''}" placeholder="0,00"></label><label class="f" id="qw" style="${rec?'display:none':''}">Nº de parcelas<input id="q" inputmode="numeric" value="${p.n!=null&&p.n>0?p.n:1}"></label></div>
@@ -100,11 +101,11 @@ modal(`<h3>${isNew?'Nova compra':'Editar compra'}</h3>
 <p class="hint">Compra que ainda não entrou não conta na fatura nem no limite.</p>`,
 async m=>{const name=m.querySelector('#n').value.trim(),tot=num(m.querySelector('#t').value);const recur=m.querySelector('#ty').value==='rec';const n=recur?0:parseInt(m.querySelector('#q').value,10);
 if(!name){alert2(m,'Digite o nome da compra.');return false}if(tot==null){alert2(m,'Digite o valor.');return false}
-const o={...p};delete o.id;Object.assign(o,{name,card:m.querySelector('#k').value,date:m.querySelector('#d').value,total:tot,n:isNaN(n)?1:n,parcel:recur?null:num(m.querySelector('#pc').value),first:(m.querySelector('#f').value||null)});
+const o={...p};delete o.id;Object.assign(o,{name,card:m.querySelector('#k').value,date:m.querySelector('#d').value,total:tot,n:isNaN(n)?1:n,parcel:recur?null:num(m.querySelector('#pc').value),first:(m.querySelector('#f').value||null)});{const tg=tagCtl?tagCtl.get():(p.tags||[]);if(tg.length)o.tags=tg;else delete o.tags}
 if(icN(bst.ic))o.ic=icN(bst.ic);else delete o.ic;Object.keys(o).forEach(k=>{if(o[k]===null)delete o[k]});
 const smk=stMk(m.querySelector('#f').value,m.querySelector('#d').value);o.st={...(o.st||{})};o.st[smk]=m.querySelector('#en').value;o.ok={...(o.ok||{})};if(o.st[smk]==='ok')o.ok[smk]=true;else delete o.ok[smk];
 await save('purchases/'+(p.id||uid()),o)},
-(m)=>{const ipk=icPicker(m.querySelector('#icp'),bst,()=>m.querySelector('#n').value,()=>({type:'Saída',card:m.querySelector('#k').value}));m.querySelector('#n').addEventListener('input',ipk.refresh);const sy=()=>{const r=m.querySelector('#ty').value==='rec';m.querySelector('#lt').textContent=r?'Valor mensal':'Valor total';m.querySelector('#qw').style.display=r?'none':'';m.querySelector('#pcw').style.display=r?'none':'';m.querySelector('#pw').style.gridTemplateColumns=r?'1fr':''};m.querySelector('#ty').onchange=sy;const enl=()=>{const k=stMk(m.querySelector('#f').value,m.querySelector('#d').value);m.querySelector('#enl').textContent='Situação da fatura de '+MLONG[ym(k)[1]-1]};m.querySelector('#f').addEventListener('change',enl);m.querySelector('#d').addEventListener('change',enl);const up=()=>{try{parcPrev(m,p,mk,isNew)}catch(x){const b=m.querySelector('#pvw');if(b)b.style.display='none'}};m.addEventListener('input',up);m.addEventListener('change',up);up()});
+(m)=>{tagCtl=tagField(m,p.tags);const ipk=icPicker(m.querySelector('#icp'),bst,()=>m.querySelector('#n').value,()=>({type:'Saída',card:m.querySelector('#k').value}));m.querySelector('#n').addEventListener('input',ipk.refresh);const sy=()=>{const r=m.querySelector('#ty').value==='rec';m.querySelector('#lt').textContent=r?'Valor mensal':'Valor total';m.querySelector('#qw').style.display=r?'none':'';m.querySelector('#pcw').style.display=r?'none':'';m.querySelector('#pw').style.gridTemplateColumns=r?'1fr':''};m.querySelector('#ty').onchange=sy;const enl=()=>{const k=stMk(m.querySelector('#f').value,m.querySelector('#d').value);m.querySelector('#enl').textContent='Situação da fatura de '+MLONG[ym(k)[1]-1]};m.querySelector('#f').addEventListener('change',enl);m.querySelector('#d').addEventListener('change',enl);const up=()=>{try{parcPrev(m,p,mk,isNew)}catch(x){const b=m.querySelector('#pvw');if(b)b.style.display='none'}};m.addEventListener('input',up);m.addEventListener('change',up);up()});
 }
 function parcPrev(m,p,mk,isNew){
 const box=m.querySelector('#pvw'),g=q=>m.querySelector(q);const hide=()=>{box.style.display='none';box.innerHTML=''};

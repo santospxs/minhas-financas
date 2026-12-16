@@ -39,10 +39,11 @@ function flMatch(r){if(fl.q){const q=norm(fl.q);if(!norm(r.name).includes(q)&&!n
 if(fl.acc){if(r.tr){if(r.tr.from!==fl.acc&&r.tr.to!==fl.acc)return false}else if(bucketOf(r.pay)!==fl.acc)return false}
 if(fl.tipo==='sal'&&(r.tr||r.cat!=='Saldo mês anterior'))return false;if(fl.tipo==='in'&&(r.tr||r.type!=='Entrada'))return false;if(fl.tipo==='out'&&(r.tr||r.type!=='Saída'))return false;if(fl.tipo==='tr'&&!r.tr)return false;
 if(fl.forma&&(r.tr||!r.pay||r.pay.m!==fl.forma))return false;
-if(fl.cat&&r.cat!==fl.cat)return false;if(fl.card&&r.card!==fl.card)return false;
+if(fl.tag&&!tgHas(r.kind==='free'?tagsOfId(r.id):[],fl.tag))return false;if(fl.cat&&r.cat!==fl.cat)return false;if(fl.card&&r.card!==fl.card)return false;
 if(fl.sit==='paid'&&!r.paid)return false;if(fl.sit==='open'&&r.paid)return false;return true}
 function flActiveF(){return Object.keys(fl).some(k=>k!=='q'&&fl[k])}
-function flSearchHtml(rows){return `<div class="fls"><input id="flq" type="search" autocomplete="off" placeholder="Buscar por nome…" value="${esc(fl.q)}"><div class="flf"><span>${rows.length} ${rows.length===1?'lançamento':'lançamentos'}</span><button type="button" data-a="flclr">Limpar</button></div></div>`}
+function flSearchHtml(rows){const g=flScope==='all';const on=g&&(fl.q||fl.tag);const cnt=on?(gsData().rows.length+gsData().buys.length):rows.length;const sc=(v,l)=>`<button type="button" class="fc ${flScope===v?'on':''}" data-a="fscope" data-id="${v}">${l}</button>`;
+return `<div class="fls"><input id="flq" type="search" autocomplete="off" placeholder="${g?'Buscar em todos os meses: nome, valor ou tag…':'Buscar por nome…'}" value="${esc(fl.q)}"><div class="fscope">${sc('mes','Este mês')}${sc('all','Todos os meses')}</div>${tagCat().length?`<div class="fltg">${tagChipsPanel('fl',fl.tag,g)}</div>`:''}<div class="flf"><span>${g&&!on?'Digite algo ou escolha uma tag':cnt+' '+(on?(cnt===1?'resultado':'resultados'):(cnt===1?'lançamento':'lançamentos'))}</span><button type="button" data-a="flclr">Limpar</button></div></div>`}
 function flPanelHtml(m,rows){const ch=(g,v,l)=>`<button type="button" class="fc ${(fl[g]||'')===v?'on':''}" data-a="fl" data-g="${g}" data-id="${esc(v)}">${esc(l)}</button>`;
 let en=0,sa=0;rows.forEach(r=>{if(!r.paid||r.cat==='Saldo mês anterior')return;const v=r.value||0;if(r.tr){if(fl.acc){if(r.tr.to===fl.acc)en+=v;if(r.tr.from===fl.acc)sa+=v}}else if(r.type==='Entrada')en+=v;else sa+=v});
 const an=fl.acc?bName(fl.acc):'';const fo=fl.forma?' ('+({pix:'Pix',debito:'Débito',dinheiro:'Dinheiro'}[fl.forma])+')':'';
@@ -59,14 +60,14 @@ ${more?`<div class="fl-l">Conta</div>${ch('acc','','Todas')}${bOrder().map(b=>ch
 <div class="hint" style="margin:4px 0 0">Conta só o que já foi pago.</div>
 <div class="flf"><span>${rows.length} ${rows.length===1?'lançamento':'lançamentos'}</span><button type="button" data-a="flclr">Limpar filtros</button></div></div>`}
 /* Compras e empréstimos: pesquisa e filtro (nome, situação neste mês, tipo) */
-function bfMatch(x,fpd){const p=x.p;if(bf.q){const q=norm(bf.q);if(!norm(p.name).includes(q))return false}
+function bfMatch(x,fpd){const p=x.p;if(bf.tag&&!tgHas(p.tags,bf.tag))return false;if(bf.q){const q=norm(bf.q);if(!norm(p.name).includes(q))return false}
 if(bf.sit){const ip=!!(x.paid||(fpd&&fpd.has&&fpd.has(p.card)));if(bf.sit==='paid'&&!ip)return false;if(bf.sit==='open'&&ip)return false}
 if(bf.tipo){const n=+p.n||0;if(bf.tipo==='parc'&&!(n>1))return false;if(bf.tipo==='mens'&&n!==0)return false;if(bf.tipo==='vista'&&n!==1)return false}return true}
 function bfPanelsHtml(cnt){const ch=(g,v,l)=>`<button type="button" class="fc ${(bf[g]||'')===v?'on':''}" data-a="bf" data-g="${g}" data-id="${esc(v)}">${esc(l)}</button>`;let h='';
 const ft=`<div class="flf"><span>${cnt} ${cnt===1?'item':'itens'}</span><button type="button" data-a="bfclr">Limpar</button></div>`;
-if(bfOpen)h+=`<div class="fls"><input id="bfq" type="search" autocomplete="off" placeholder="Buscar por nome…" value="${esc(bf.q)}">${ft}</div>`;
+if(bfOpen)h+=`<div class="fls"><input id="bfq" type="search" autocomplete="off" placeholder="Buscar por nome…" value="${esc(bf.q)}">${tagCat().length?`<div class="fltg">${tagChipsPanel('bf',bf.tag,false)}</div>`:''}${ft}</div>`;
 if(bfPan)h+=`<div class="flp"><div class="fl-l">Situação neste mês</div>${ch('sit','','Todas')}${ch('sit','paid','Pagas')}${ch('sit','open','A pagar')}<div class="fl-l">Tipo</div>${ch('tipo','','Todos')}${ch('tipo','parc','Parceladas')}${ch('tipo','mens','Mensais')}${ch('tipo','vista','À vista')}${ft}</div>`;return h}
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='bfq'){bf.q=t.value;const p=t.selectionStart;render();const n=document.getElementById('bfq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}return}if(t&&t.id==='flq'){fl.q=t.value;const p=t.selectionStart;render();const n=document.getElementById('flq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch(x){}}}});
+let _dq=0;document.addEventListener('input',e=>{const t=e.target;if(!t||(t.id!=='bfq'&&t.id!=='flq'))return;const id=t.id;if(id==='bfq')bf.q=t.value;else fl.q=t.value;clearTimeout(_dq);_dq=setTimeout(()=>{const x=document.getElementById(id);const p=x?x.selectionStart:0;render();const n=document.getElementById(id);if(n){n.focus();try{n.setSelectionRange(p,p)}catch(e2){}}},140)});
 document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.fs){fl[t.dataset.fs]=t.value;render()}});
 
 async function dupEntry(kind,id){const mk=KEYS[cur];const m0=month(mk);const r=kind==='model'?m0.model.find(x=>x.id===id):m0.free.find(x=>x.id===id);if(!r)return;const src=kind==='free'?entries.find(x=>x.id===id):null;
@@ -244,3 +245,110 @@ c=names.length?names.map(n=>{const col=tab===1?catColor(n):colorOf(n);const d=ps
 body.innerHTML=`<h3>Resumo de ${y}</h3><div class="yhd"><div class="hint" style="margin:0">Entrou, saiu e quanto sobrou</div><div class="yyr"><button type="button" data-yy="-1" aria-label="Ano anterior"${y<=years[0]?' disabled':''}>‹</button><b>${y}</b><button type="button" data-yy="1" aria-label="Próximo ano"${y>=years[years.length-1]?' disabled':''}>›</button></div></div>${k}${tabs}${c}`};
 paint();
 body.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.yy){y+=+b.dataset.yy;paint()}else if(b.dataset.yt!=null){tab=+b.dataset.yt;paint()}})})}
+
+/* ===== v1.5.0 (grupo 3): tags, busca em todos os meses, lixeira e calendário de vencimentos ===== */
+const TGC=['#378ADD','#EF9F27','#3B6D11','#A64CA6','#E24B4A','#1D9E75','#7F77DD','#D4537E'];
+const tagCat=()=>((cfg&&cfg.tags)||[]);
+const tgLow=s=>String(s||'').toLowerCase();
+const tgHas=(arr,n)=>(arr||[]).some(x=>tgLow(x)===tgLow(n));
+function tagCol(n){const L=tagCat();const i=L.findIndex(x=>tgLow(x.n)===tgLow(n));return i>=0&&L[i].c?L[i].c:TGC[(i<0?0:i)%TGC.length]}
+function tagChip(n,more){return `<span class="chip tgc" style="--tc:${tagCol(n)}">#${esc(n)}${more||''}</span>`}
+let _tgm=null,_gs=null,_tt=null;
+function tagsOfId(id){if(!_tgm){_tgm=new Map();entries.forEach(e=>{if(e.tags&&e.tags.length)_tgm.set(e.id,e.tags)})}return _tgm.get(id)||[]}
+{const _r=render;render=function(){_tgm=null;_gs=null;_tt=null;const x=_r.apply(this,arguments);try{trashBadge()}catch(e){}return x}}
+function tagCleanName(s){return String(s||'').replace(/^#+/,'').replace(/\s+/g,' ').trim().slice(0,24)}
+async function deleteTag(n){const hit=a=>tgHas(a.tags,n);
+for(const e of entries.filter(hit)){const d={...e};delete d.id;d.tags=d.tags.filter(x=>tgLow(x)!==tgLow(n));if(!d.tags.length)delete d.tags;await save('entries/'+e.id,d)}
+for(const p of purchases.filter(hit)){const d={...p};delete d.id;d.tags=d.tags.filter(x=>tgLow(x)!==tgLow(n));if(!d.tags.length)delete d.tags;await save('purchases/'+p.id,d)}
+await saveCfgPatch(c=>{c.tags=(c.tags||[]).filter(t=>tgLow(t.n)!==tgLow(n))});
+if(fl.tag&&tgLow(fl.tag)===tgLow(n))fl.tag='';if(bf.tag&&tgLow(bf.tag)===tgLow(n))bf.tag='';_tgm=null;rr()}
+/* campo de tags dentro dos formulários (lançamento e compra) */
+function tagField(m,init){const host=m.querySelector('#tgw');if(!host)return{get:()=>init||[]};
+let sel=(init||[]).slice(),open=false,ask=null,msg='';
+const draw=()=>{const cat=tagCat();
+const box=sel.length?sel.map(n=>tagChip(n)).join(''):'<span class="tgph">Toque para escolher ou criar tags</span>';
+const menu=open?`<div class="tgm">${cat.length?cat.map(t=>ask===t.n?`<div class="tgr ask"><span>Excluir #${esc(t.n)} de tudo?</span><button type="button" class="btn sm2" data-tgy="${esc(t.n)}">Excluir</button><button type="button" class="btn sm2" data-tgn="1">Não</button></div>`:`<div class="tgr"><button type="button" class="tgp ${tgHas(sel,t.n)?'on':''}" data-tgt="${esc(t.n)}"><i>${tgHas(sel,t.n)?'✓':''}</i>${tagChip(t.n)}</button><button type="button" class="tgx" data-tgd="${esc(t.n)}" aria-label="Excluir a tag ${esc(t.n)}">✕</button></div>`).join(''):'<div class="hint" style="margin:6px 0">Você ainda não tem tags. Crie a primeira abaixo.</div>'}<div class="tgn"><input id="tgi" placeholder="Nova tag…" maxlength="24" autocomplete="off"><button type="button" class="btn sm2" data-tga="1">Criar</button></div>${msg?`<div class="hint" style="margin:4px 0 0;color:#A32D2D">${esc(msg)}</div>`:''}<div class="hint" style="margin:6px 0 0">Excluir uma tag tira ela de todos os lançamentos e compras.</div></div>`:'';
+host.innerHTML=`<div class="tgf"><span class="tgh">Tags <i>(opcional)</i></span><button type="button" class="tgb" data-tgo="1" aria-expanded="${open}"><span class="tgchips">${box}</span><span class="tgv">${open?'▴':'▾'}</span></button>${menu}</div>`};
+const create=async()=>{const i=host.querySelector('#tgi');const n=tagCleanName(i&&i.value);if(!n){msg='Digite o nome da tag.';draw();return}
+const ex=tagCat().find(t=>tgLow(t.n)===tgLow(n));if(!ex){await saveCfgPatch(c=>{c.tags=c.tags||[];c.tags.push({n,c:TGC[c.tags.length%TGC.length]})})}
+const nm=ex?ex.n:n;if(!tgHas(sel,nm))sel.push(nm);msg='';draw()};
+host.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b||!host.contains(b))return;ev.stopPropagation();
+if(b.dataset.tgo){open=!open;ask=null;msg='';draw();if(open){const i=host.querySelector('#tgi');if(i&&!isNr())i.focus()}}
+else if(b.dataset.tgt){const n=b.dataset.tgt;sel=tgHas(sel,n)?sel.filter(x=>tgLow(x)!==tgLow(n)):sel.concat(n);draw()}
+else if(b.dataset.tgd){ask=b.dataset.tgd;draw()}
+else if(b.dataset.tgn){ask=null;draw()}
+else if(b.dataset.tgy){const n=b.dataset.tgy;ask=null;await deleteTag(n);sel=sel.filter(x=>tgLow(x)!==tgLow(n));draw()}
+else if(b.dataset.tga){await create()}});
+host.addEventListener('keydown',ev=>{if(ev.target&&ev.target.id==='tgi'&&ev.key==='Enter'){ev.preventDefault();create()}});
+draw();return{get:()=>sel.slice()}}
+/* resumo por tag (todos os meses) */
+function tagTotals(){if(_tt)return _tt;const o={};const add=(n,v,k)=>{const x=o[tgLow(n)]=o[tgLow(n)]||{n,saiu:0,compras:0,qtd:0};if(k==='b')x.compras+=v;else x.saiu+=v;x.qtd++};
+KEYS.forEach(k=>{const m=month(k);m.free.forEach(r=>{if(r.tr||r.type==='Entrada')return;tagsOfId(r.id).forEach(n=>add(n,r.value||0,'f'))});m.items.forEach(x=>{if(x.pending||x.kind==='prepaid'||x.kind==='payoff')return;(x.p.tags||[]).forEach(n=>add(n,x.value||0,'b'))})});
+_tt=o;return o}
+/* busca em todos os meses (dentro da pesquisa de Lançamentos) */
+let flScope='mes';
+const gsActive=()=>flScope==='all'&&flOpen&&!!(fl.q||fl.tag);
+function gsData(){if(_gs)return _gs;const q=norm(fl.q||'').trim(),tag=fl.tag||'';const rows=[],buys=[];
+const okq=(txt,v)=>{if(!q)return true;if(norm(txt).includes(q))return true;if(/\d/.test(q)&&v!=null){const s=String(Math.round(v*100)/100).replace('.',',');if(s.includes(q.replace('.',',')))return true}return false};
+KEYS.forEach(k=>{const m=month(k);m.model.concat(m.free).forEach(r=>{if(r.cat==='Saldo mês anterior')return;const tg=r.kind==='free'?tagsOfId(r.id):[];if(tag&&!tgHas(tg,tag))return;if(!okq([r.name,r.why,r.cat,r.card,tg.join(' ')].join(' '),r.value))return;rows.push({mk:k,r,tg})})});
+purchases.forEach(p=>{const tg=p.tags||[];if(tag&&!tgHas(tg,tag))return;if(!okq([p.name,p.card,tg.join(' ')].join(' '),p.total))return;let mk=p.first||String(p.date||'').slice(0,7);if(KEYS.indexOf(mk)<0)mk=KEYS[0];buys.push({mk,p,tg})});
+let saiu=0,entrou=0;rows.forEach(x=>{const r=x.r;if(r.tr)return;if(r.type==='Entrada')entrou+=r.value||0;else saiu+=r.value||0});
+const meses=new Set(rows.map(x=>x.mk).concat(buys.map(x=>x.mk))).size;_gs={rows,buys,saiu,entrou,meses};return _gs}
+function gsHtml(){const g=gsData();const n=g.rows.length+g.buys.length;
+if(!n)return '<div class="hint">Nada encontrado em nenhum mês.</div>';
+const LIM=300;const by={};g.rows.slice(0,LIM).forEach(x=>{(by[x.mk]=by[x.mk]||[]).push(x)});
+const mn=k=>{const[y,m]=ym(k);return MLONG[m-1][0].toUpperCase()+MLONG[m-1].slice(1)+' '+y};
+let h=`<div class="gsum"><span>${n} ${n===1?'resultado':'resultados'} em ${g.meses} ${g.meses===1?'mês':'meses'}</span><span>${g.saiu?'Saiu <b>'+money(g.saiu)+'</b>':''}${g.saiu&&g.entrou?' · ':''}${g.entrou?'Entrou <b>'+money(g.entrou)+'</b>':''}</span></div>`;
+KEYS.forEach(k=>{const L=by[k];if(!L)return;h+=`<div class="div">${esc(mn(k))}</div>`+L.map(x=>{const r=x.r;const inn=r.type==='Entrada';return `<button type="button" class="gres" data-a="gopen" data-id="${esc(k+'|'+r.kind+'|'+r.id)}"><span class="gn"><b>${esc(r.name)}</b><span class="hint" style="margin:0">${esc(r.cat||'')} · ${esc(sd(r.date))} · ${r.tr?'transferência':r.paid?'pago':'a pagar'} ${x.tg.map(t=>tagChip(t)).join('')}</span></span><b class="${inn?'in':''}">${inn?'+ ':''}${r.value==null?'—':money(r.value)}</b></button>`}).join('')});
+if(g.rows.length>LIM)h+=`<div class="hint">Mostrando os ${LIM} primeiros lançamentos. Refine a busca para ver o resto.</div>`;
+if(g.buys.length)h+='<div class="div">Compras e empréstimos</div>'+g.buys.map(x=>{const p=x.p;return `<button type="button" class="gres" data-a="gopen" data-id="${esc(x.mk+'|buy|'+p.id)}"><span class="gn"><b>${esc(p.name)}</b><span class="hint" style="margin:0">${p.n===0?'Mensal sem fim':(p.n>1?p.n+'×':'À vista')} · ${esc(p.card||'')} · começa em ${esc(mn(x.mk))} ${x.tg.map(t=>tagChip(t)).join('')}</span></span><b>${money(p.total)}</b></button>`}).join('');
+return h}
+function gsOpen(id){const pp=id.split('|');const mk=pp[0],kind=pp[1],rid=pp.slice(2).join('|');const i=KEYS.indexOf(mk);if(i<0)return;cur=i;curKey=mk;flScope='mes';fl.q='';fl.tag='';flOpen=false;bf.q='';bf.tag='';filt='';panel=kind==='buy'?2:1;render();
+setTimeout(()=>{const sel=kind==='buy'?'.prow':'.row';const el=[...document.querySelectorAll(sel)].find(x=>x.dataset.id===rid);if(el){el.classList.add('hl');try{el.scrollIntoView({block:'center'})}catch(e){}setTimeout(()=>el.classList.remove('hl'),2800)}},30)}
+function tagChipsPanel(g,cur0,tot){const L=tagCat();if(!L.length)return '';const T0=tot?tagTotals():null;
+return `<div class="fl-l">Tag</div><button type="button" class="fc ${cur0?'':'on'}" data-a="${g==='bf'?'bf':'fl'}" data-g="tag" data-id="">Todas</button>`+L.map(t=>{const x=T0&&T0[tgLow(t.n)];const tt=x?' · '+money(x.saiu+x.compras):'';return `<button type="button" class="fc tgfc ${tgLow(cur0)===tgLow(t.n)?'on':''}" style="--tc:${tagCol(t.n)}" data-a="${g==='bf'?'bf':'fl'}" data-g="tag" data-id="${esc(t.n)}">#${esc(t.n)}${tt}</button>`}).join('')}
+/* ===== lixeira ===== */
+const TRASH_D=30*864e5;let _tgid=0,_tgt=0,_tsP=null,_tsD=false;
+const trashLive=()=>((cfg&&cfg.trash)||[]).filter(t=>Date.now()-t.at<TRASH_D);
+function trashSave(){_tsD=true;if(_tsP)return _tsP;_tsP=(async()=>{try{while(_tsD){_tsD=false;await rawSave('config/main',T(cfg))}}catch(e){}finally{_tsP=null}})();return _tsP}
+function trashAdd(p){const m=/^(entries|purchases)\/(.+)$/.exec(p);if(!m||noU||!cfg)return;const doc=shadow[p];if(doc===undefined)return;
+const now=Date.now();if(now-_tgt>1500)_tgid=now;_tgt=now;
+const L=trashLive().filter(t=>t.p!==p);L.push({p,id:m[2],k:m[1],doc:T(doc),at:now,gid:_tgid});cfg.trash=L.slice(-300);trashSave();trashBadge()}
+function trashBadge(){const b=document.getElementById('trash');if(!b)return;const n=trashShown().length;b.classList.toggle('has',n>0);b.title=n?'Lixeira ('+n+')':'Lixeira';b.setAttribute('aria-label',b.title);const d=b.querySelector('.tdot');if(d)d.textContent=n>9?'9+':String(n)}
+function trashShown(){const L=trashLive().filter(t=>shadow[t.p]===undefined);const gone=new Set(L.filter(t=>t.k==='purchases').map(t=>t.gid+'|'+t.id));
+return L.filter(t=>!(t.k==='entries'&&t.doc&&t.doc.link&&gone.has(t.gid+'|'+t.doc.link))).sort((a,b)=>b.at-a.at)}
+function trashAgo(t){const s=(Date.now()-t)/1000;if(s<90)return 'agora há pouco';if(s<3600)return 'há '+Math.round(s/60)+' min';if(s<86400)return 'há '+Math.round(s/3600)+' h';const d=Math.round(s/86400);return d===1?'ontem':'há '+d+' dias'}
+async function trashRestore(path){const t=trashLive().find(x=>x.p===path);if(!t)return;const grp=t.k==='purchases'?trashLive().filter(x=>x.gid===t.gid&&x.k==='entries'&&x.doc&&x.doc.link===t.id):[];
+for(const x of [t].concat(grp)){if(shadow[x.p]===undefined)await rawSave(x.p,x.doc)}
+const ids=new Set([t].concat(grp).map(x=>x.p));await saveCfgPatch(c=>{c.trash=(c.trash||[]).filter(x=>!ids.has(x.p))});try{buildKeys();bump();rr()}catch(e){}trashBadge()}
+async function trashDrop(path){await saveCfgPatch(c=>{c.trash=(c.trash||[]).filter(x=>x.p!==path)});trashBadge()}
+function trashModal(){modal('<h3>Lixeira</h3><div id="trb"></div>',async()=>true,(mm,close)=>{mm.querySelector('#mc').parentNode.style.display='none';const body=mm.querySelector('#trb');let askAll=false,askOne=null;
+const draw=()=>{const L=trashShown();const desc=t=>{const d=t.doc||{};if(t.k==='purchases')return 'Compra '+(d.n===0?'mensal':d.n>1?d.n+'×':'à vista')+' · '+esc(d.card||'')+' · '+money(d.total);return (d.kind==='transfer'?'Transferência':d.type==='Entrada'?'Entrada':'Lançamento')+' · '+esc(sd(d.date))+' · '+(d.value==null?'—':money(d.value))};
+body.innerHTML=`<div class="hint" style="margin:0 0 8px">Tudo que você exclui fica aqui por <b>30 dias</b> e pode voltar para o mesmo lugar, com os mesmos dados.</div>`+(L.length?L.map(t=>`<div class="trr"><div class="gn"><b>${esc((t.doc||{}).name||'Sem nome')}</b><span class="hint" style="margin:0">${desc(t)} · excluído ${trashAgo(t.at)}${(t.doc&&t.doc.tags&&t.doc.tags.length)?' '+t.doc.tags.map(x=>tagChip(x)).join(''):''}</span></div>${askOne===t.p?`<span class="trk"><button type="button" class="btn sm2" data-tdy="${esc(t.p)}" style="color:#A32D2D">Apagar de vez</button><button type="button" class="btn sm2" data-tdn="1">Não</button></span>`:`<span class="trk"><button type="button" class="btn sm2 pri" data-trs="${esc(t.p)}">Restaurar</button><button type="button" class="btn sm2" data-tdd="${esc(t.p)}" aria-label="Apagar de vez">✕</button></span>`}</div>`).join(''):'<div class="hint" style="padding:14px 0;text-align:center">A lixeira está vazia.</div>')+(L.length?(askAll?`<div class="btns" style="justify-content:space-between;align-items:center"><span class="hint" style="margin:0">Apagar ${L.length} ${L.length===1?'item':'itens'} para sempre?</span><span><button type="button" class="btn sm2" data-tea="1" style="color:#A32D2D">Esvaziar</button> <button type="button" class="btn sm2" data-tdn="1">Não</button></span></div>`:`<div class="btns"><button type="button" class="btn" data-tal="1" style="color:#A32D2D">Esvaziar lixeira</button></div>`):'')+'<div class="btns" style="justify-content:flex-end"><button type="button" class="btn" data-tcl="1">Fechar</button></div>'};
+body.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.trs){await trashRestore(d.trs);toast('Restaurado','',null)}else if(d.tdd){askOne=d.tdd}else if(d.tdy){await trashDrop(d.tdy);askOne=null}else if(d.tdn){askOne=null;askAll=false}else if(d.tal){askAll=true}
+else if(d.tea){await saveCfgPatch(c=>{c.trash=[]});askAll=false;trashBadge()}else if(d.tcl){close();return}draw()});
+draw()})}
+/* ===== calendário de vencimentos ===== */
+let calMk=null,calSel=null;const CALC={card:'#E24B4A',fix:'#378ADD',sub:'#378ADD',out:'#EF9F27'};
+function calEvents(mk){const m=month(mk),ev={};const add=(d,o)=>{(ev[d]=ev[d]||[]).push(o)};const[Y,M]=ym(mk);const dim=new Date(Y,M,0).getDate();
+m.model.forEach(r=>{if(r.tr||r.type==='Entrada'||r.cat==='Saldo mês anterior'||!(r.value>0))return;add(r.date,{t:r.card?'card':'fix',name:r.name,value:r.value,paid:!!r.paid,kind:'model',id:r.id})});
+m.free.forEach(r=>{if(r.tr||r.type==='Entrada'||!(r.value>0)||r.cat==='Pagar fatura'||r.prepay)return;add(r.date,{t:'out',name:r.name,value:r.value,paid:!!r.paid,kind:'free',id:r.id})});
+m.items.forEach(x=>{if(x.p.n!==0||x.pending||!x.p.date)return;const dd=Math.min(+x.p.date.slice(8,10)||1,dim);add(mk+'-'+pad2(dd),{t:'sub',name:x.p.name,value:x.value,paid:!!x.paid,kind:'buy',id:x.p.id,card:x.p.card})});return ev}
+function calHtml(){const mk=calMk,i=KEYS.indexOf(mk),[Y,M]=ym(mk);const ev=calEvents(mk);const first=new Date(Y,M-1,1).getDay(),dim=new Date(Y,M,0).getDate();const t=todayIso();
+let cells='<i class="cx"></i>'.repeat(first);
+for(let d=1;d<=dim;d++){const iso=mk+'-'+pad2(d);const L=ev[iso]||[];const late=L.some(x=>!x.paid&&iso<t);
+cells+=`<button type="button" class="cd ${iso===t?'today':''} ${iso===calSel?'sel':''} ${L.length?'has':''}" data-cd="${iso}"><span class="cn">${d}</span><span class="cch">${L.slice(0,2).map(x=>`<span class="cc ${x.paid?'pd':''}" style="background:${CALC[x.t]}">${esc(x.t==='card'?x.name.replace(/^Cartão\s+/,''):x.name)}</span>`).join('')}${L.length>2?`<span class="cm">+${L.length-2}</span>`:''}</span><span class="cdt">${L.slice(0,4).map(x=>`<i class="${x.paid?'pd':''}" style="background:${CALC[x.t]}"></i>`).join('')}</span>${late?'<b class="cl">!</b>':''}</button>`}
+const sel=ev[calSel]||[];const lab={card:'Fatura de cartão',fix:'Conta fixa',sub:'Assinatura',out:'A pagar'};
+const list=calSel&&calSel.slice(0,7)===mk?(`<div class="cdh">${esc(sd(calSel))} · ${esc(['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(calSel+'T12:00:00').getDay()])}</div>`+(sel.length?sel.map(x=>{const late=!x.paid&&calSel<t;return `<button type="button" class="cdi" data-ci="${esc(x.kind+'|'+x.id)}"><i style="background:${CALC[x.t]}"></i><span class="gn"><b>${esc(x.name)}</b><span class="hint" style="margin:0">${lab[x.t]}${x.card?' · '+esc(x.card):''}</span></span><span class="cs">${money(x.value)}<small class="${x.paid?'ok':late?'late':''}">${x.paid?'pago ✓':late?'atrasado':'a pagar'}</small></span></button>`}).join(''):'<div class="hint" style="margin:6px 0">Nada vence neste dia.</div>')):'<div class="hint">Toque num dia para ver o que vence.</div>';
+return `<div class="cnav"><button type="button" class="ib" data-cn="-1" ${i<=0?'disabled':''} aria-label="Mês anterior">‹</button><b>${esc(MLONG[M-1][0].toUpperCase()+MLONG[M-1].slice(1))} ${Y}</b><button type="button" class="ib" data-cn="1" ${i>=KEYS.length-1?'disabled':''} aria-label="Próximo mês">›</button></div>
+<div class="cleg"><span><i style="background:${CALC.card}"></i>Fatura de cartão</span><span><i style="background:${CALC.fix}"></i>Assinatura / conta fixa</span><span><i style="background:${CALC.out}"></i>Outras contas a pagar</span></div>
+<div class="cwk">${['dom','seg','ter','qua','qui','sex','sáb'].map(x=>`<span>${x}</span>`).join('')}</div><div class="cgr">${cells}</div><div class="clist">${list}</div>`}
+function calModal(date){const mk0=String(date||todayIso()).slice(0,7);calMk=KEYS.indexOf(mk0)>=0?mk0:(curKey||KEYS[cur]);calSel=date&&String(date).slice(0,7)===calMk?date:null;
+modal('<h3>Vencimentos</h3><div id="calb"></div>',async()=>true,(mm,close)=>{mm.querySelector('#mc').parentNode.style.display='none';const body=mm.querySelector('#calb');const draw=()=>{body.innerHTML=calHtml()};
+body.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+if(d.cn){const k=KEYS[KEYS.indexOf(calMk)+(+d.cn)];if(k){calMk=k;calSel=null;draw()}}else if(d.cd){calSel=d.cd;draw()}
+else if(d.ci){const pp=d.ci.split('|');const kind=pp[0],id=pp.slice(1).join('|');const k=kind==='buy'?calMk:(kind==='model'?id.slice(0,7):calMk);const vi=KEYS.indexOf(kind==='buy'?calMk:(kind==='model'?id.slice(0,7):calMk));close();if(vi>=0){cur=vi;curKey=KEYS[vi];render()}
+if(kind==='buy'){const p=purchases.find(x=>x.id===id);if(p)buyModal(p)}else detailModal(kind,id)}});draw()})}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a;if(a==='cal'){e.stopPropagation();calModal(t.dataset.id)}else if(a==='gopen'){gsOpen(t.dataset.id)}else if(a==='fscope'){flScope=t.dataset.id==='all'?'all':'mes';rr()}},true);
+document.addEventListener('click',e=>{if(e.target.closest('#trash')){trashModal()}});
