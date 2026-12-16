@@ -16,7 +16,7 @@ else if(a==='early')entryModal(null,{name:'Pagamento antecipado',cat:'Despesas E
 else if(a==='newbuy')buyModal(null);
 else if(a==='editbuy')buyModal(purchases.find(x=>x.id===id));
 else if(a==='delbuy'){const p=purchases.find(x=>x.id===id);if(p){for(const x of entries.filter(z=>z.link===id))await del('entries/'+x.id);await del('purchases/'+id)}}
-else if(a==='payone'){t.classList.add('on');await pay(id,'prepaid')}
+else if(a==='payone'){const _m=month(curKey),_it=_m.items.find(z=>z.p.id===id),_cd=_it&&_m.cards.find(c=>c.name===_it.p.card);if(_cd&&_cd.pagoAntes>0.005&&_cd.fatura-_it.value<_cd.pagoAntes-0.005){t.classList.remove('on');toast('Não marquei: o pagamento antecipado do '+_cd.name+' ('+money(_cd.pagoAntes)+') já cobre esta fatura. Marcar a compra descontaria duas vezes.')}else{t.classList.add('on');await pay(id,'prepaid')}}
 else if(a==='payoff')await pay(id,'payoff');
 else if(a==='undo'){t.classList.remove('on');await undo(id)}
 else if(a==='goals')goalsModal();
