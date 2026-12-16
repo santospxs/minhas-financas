@@ -83,7 +83,7 @@ async m=>{const v=num(m.querySelector('#v').value);const o={...(ovr[r.id]||{}),d
 }
 async function toggle(k,id){
 if(k==='late'){const r=month(KEYS[cur]).late.find(x=>x.id===id);if(!r)return;const L=T(r.late);L.paidAt=r.paid?null:KEYS[cur];await saveLateOrigin(r.oid,r.okind,L);return}
-if(k==='model'){const r=month(KEYS[cur]).model.find(x=>x.id===id);const o={...(ovr[id]||{})};o.paid=!(r&&r.paid);await save('ovr/'+id,o)}
+if(k==='model'){const r=month(KEYS[cur]).model.find(x=>x.id===id);const o={...(ovr[id]||{})};o.paid=!(r&&r.paid);if(!o.paid&&o.disc!=null){delete o.disc;delete o.value}await save('ovr/'+id,o)}
 else{const e=entries.find(x=>x.id===id);if(!e)return;const n={...e,paid:!e.paid};delete n.id;await save('entries/'+id,n)}}
 function buyModal(p){
 p=p||{};const isNew=!p.id;const mk=KEYS[cur];const bst={ic:p.ic||null};let tagCtl=null;
@@ -235,10 +235,10 @@ else if(t.dataset.addm){c.model.push({name:'Nova linha',type:'Saída',cat:'Despe
 }
 function prompt2(){cardModal()}
 function unsetBuy(p){}
-async function pay(id,kind){
+async function pay(id,kind,op){op=op||{};
 const p=purchases.find(x=>x.id===id);if(!p)return;const mk=KEYS[cur];const r=inst(p,mk);if(!r)return;
 const n={...p};delete n.id;const eid=uid();
-if(kind==='prepaid'){n.prepaid=mk;await save('purchases/'+id,n);await save('entries/'+eid,{month:mk,date:new Date().toISOString().slice(0,10)<mk+'-01'?mk+'-01':mk+'-'+String(Math.min(28,new Date().getDate())).padStart(2,'0'),name:'Parcela '+p.name,type:'Saída',cat:'Quitar compra',card:'',value:r.value,paid:true,ord:Date.now(),link:id,kind:'prepaid'})}
+if(kind==='prepaid'){n.prepaid=mk;await save('purchases/'+id,n);await save('entries/'+eid,{month:mk,date:new Date().toISOString().slice(0,10)<mk+'-01'?mk+'-01':mk+'-'+String(Math.min(28,new Date().getDate())).padStart(2,'0'),name:'Parcela '+p.name,type:'Saída',cat:'Quitar compra',card:'',value:op.value!=null?op.value:r.value,paid:true,ord:Date.now(),link:id,kind:'prepaid',...(op.disc>0?{disc:op.disc}:{}),...(op.pay?{pay:op.pay}:{})})}
 else{n.payoff=mk;await save('purchases/'+id,n);await save('entries/'+eid,{month:mk,date:mk+'-'+String(Math.min(28,new Date().getDate())).padStart(2,'0'),name:'Quitar '+p.name,type:'Saída',cat:'Quitar compra',card:'',value:Math.round((r.saldo+(p.prepaid===mk?0:0))*100)/100,paid:true,ord:Date.now(),link:id,kind:'payoff'})}}
 async function undo(id){
 const p=purchases.find(x=>x.id===id);if(!p)return;const mk=KEYS[cur];const n={...p};delete n.id;

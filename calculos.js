@@ -29,7 +29,7 @@ const fatura=mine.filter(x=>x.kind!=='prepaid'&&x.kind!=='payoff'&&!x.pending).r
 const saldo=mine.reduce((s,x)=>s+x.saldo,0);
 return{...c,fatura,saldo,pagoAntes:0,pre:[],aPagar:0,livre:null}});
 const mine=entries.filter(e=>e.month===mk);
-entries.forEach(e=>{if(e.paid&&isPre(e)&&preFor(e)===mk){const c=cards.find(x=>x.name===e.card);if(c){c.pagoAntes+=e.value||0;c.pre.push({id:e.id,date:e.date,value:e.value||0,month:e.month,pay:e.pay||null})}}});
+entries.forEach(e=>{if(e.paid&&isPre(e)&&preFor(e)===mk){const c=cards.find(x=>x.name===e.card);if(c){c.pagoAntes+=(e.value||0)+(e.disc>0?e.disc:0);c.pre.push({id:e.id,date:e.date,disc:e.disc>0?e.disc:0,value:e.value||0,month:e.month,pay:e.pay||null})}}});
 const model=cfg.model.map((m,idx)=>{const o=ovr[mk+'-'+idx]||{};let auto=null;
 if(m.cat==='Saldo mês anterior')auto=prev;
 else if(m.card){const c=cards.find(x=>x.name===m.card);auto=c?Math.max(0,c.fatura-c.pagoAntes):0}

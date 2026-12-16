@@ -227,8 +227,8 @@ const fm=v=>hideV?'R$ ••••':'R$ '+Math.round(v).toLocaleString('pt-BR');
 const dl=(a,b,goodUp,pv)=>{if(!pv||!pv.has||!(Math.abs(b)>0.004))return '';const p=Math.round((a-b)/Math.abs(b)*100);if(p===0)return `<span class="ydl">= igual a ${pv.y}</span>`;const good=(p>0)===goodUp;return `<span class="ydl" style="color:${good?'#3B6D11':'#C0392B'}">${p>0?'▲':'▼'} ${Math.abs(p)}% vs ${pv.y}</span>`};
 const paint=()=>{const D=yrData(y),P=years.includes(y-1)?yrData(y-1):null;const sob=D.te-D.ts,psob=P?P.te-P.ts:0;const avg=D.act?sob/D.act:0,pavg=P&&P.act?psob/P.act:0;
 const kp=(l,v,d,c)=>`<div class="pjk"><div class="hint">${l}</div><b${c?` style="color:${c}"`:''}>${v}</b>${d?`<div>${d}</div>`:''}</div>`;
-const k=`<div class="yk">${kp('Entrou no ano',fm(D.te),dl(D.te,P?P.te:0,true,P))}${kp('Saiu no ano',fm(D.ts),dl(D.ts,P?P.ts:0,false,P))}${kp('Sobrou',fm(sob),dl(sob,psob,true,P),sob<0?'#C0392B':'#3B6D11')}${kp('Sobra média por mês',fm(avg),dl(avg,pavg,true,P&&P.act?P:null))}</div>`;
-const tabs=`<div class="stab" style="margin:10px 0 12px;display:flex">${['Mês a mês','Categorias','Cartões'].map((t,i)=>`<button type="button" data-yt="${i}" class="${tab===i?'on':''}" style="flex:1">${t}</button>`).join('')}</div>`;
+const k=`<div class="yk">${kp('Entrou no ano',fm(D.te),dl(D.te,P?P.te:0,true,P))}${kp('Saiu no ano',fm(D.ts),dl(D.ts,P?P.ts:0,false,P))}${kp('Sobrou',fm(sob),dl(sob,psob,true,P),sob<0?'#C0392B':'#3B6D11')}${kp('Sobra média por mês',fm(avg),dl(avg,pavg,true,P&&P.act?P:null))}${(()=>{const q=dsYear(y);return kp('Descontos conseguidos',q.tot>0?fm(q.tot):'—',q.L.length?q.L.length+(q.L.length===1?' pagamento':' pagamentos'):'','#3B6D11')})()}</div>`;
+const tabs=`<div class="stab" style="margin:10px 0 12px;display:flex">${['Mês a mês','Categorias','Cartões','Descontos'].map((t,i)=>`<button type="button" data-yt="${i}" class="${tab===i?'on':''}" style="flex:1">${t}</button>`).join('')}</div>`;
 let c='';
 if(!D.has)c='<div class="hint">Ainda não há lançamentos pagos em '+y+'.</div>';
 else if(tab===0){const R=D.rows;const mx=Math.max(1,...R.map(r=>Math.max(r.e,r.s)));const W=560,H=150,gw=(W-30)/R.length;
@@ -240,6 +240,7 @@ const cards=R.map(r=>{const on=r.e||r.s;const pw=r.e>0?Math.min(100,r.s/r.e*100)
 const act=R.filter(r=>r.e||r.s);const best=act.slice().sort((a,b)=>(b.e-b.s)-(a.e-a.s))[0],worst=act.slice().sort((a,b)=>(a.e-a.s)-(b.e-b.s))[0],cost=act.slice().sort((a,b)=>b.s-a.s)[0];
 const nm=r=>MN[ym(r.k)[1]-1];const hl=`<div class="yhl"><span class="chip">Melhor mês: ${nm(best)} (${best.e-best.s<0?'−':'+'}${fm(Math.abs(best.e-best.s))})</span><span class="chip">Mais apertado: ${nm(worst)} (${worst.e-worst.s<0?'−':'+'}${fm(Math.abs(worst.e-worst.s))})</span><span class="chip">Mais caro: ${nm(cost)} (${fm(cost.s)})</span></div>`;
 c=ch+tbl+cards+hl}
+else if(tab===3){c=dsList(y,fm)}
 else{const src=tab===1?D.cats:D.cards,psrc=P?(tab===1?P.cats:P.cards):null;const names=Object.keys(src).filter(n=>src[n]>0).sort((a,b)=>src[b]-src[a]);const tot=names.reduce((s,n)=>s+src[n],0)||1;const mx=src[names[0]]||1;
 c=names.length?names.map(n=>{const col=tab===1?catColor(n):colorOf(n);const d=psrc&&P.has?dl(src[n],psrc[n]||0,false,psrc[n]?P:null):'';return `<div style="margin:0 0 12px"><div class="pjr" style="padding:0;gap:8px"><span>${tab===1?esc(n):cardTag(n)}</span><span><b>${fm(src[n])}</b>${tab===1?` <span class="hint" style="margin:0 0 0 4px">${Math.round(src[n]/tot*100)}%</span>`:''} ${d}</span></div><div class="pjb"><div style="width:${Math.max(2,src[n]/mx*100).toFixed(0)}%;background:${esc(col)}"></div></div></div>`}).join('')+`<div class="hint" style="margin:0">${tab===1?'Soma das saídas pagas no ano por categoria, da maior para a menor.':'Soma das faturas de cada cartão no ano.'}</div>`+(P&&P.has?'':`<div class="hint" style="margin:6px 0 0">A comparação com ${y-1} só aparece quando o app tem meses desse ano.</div>`):'<div class="hint">Nada para mostrar neste ano.</div>'}
 body.innerHTML=`<h3>Resumo de ${y}</h3><div class="yhd"><div class="hint" style="margin:0">Entrou, saiu e quanto sobrou</div><div class="yyr"><button type="button" data-yy="-1" aria-label="Ano anterior"${y<=years[0]?' disabled':''}>‹</button><b>${y}</b><button type="button" data-yy="1" aria-label="Próximo ano"${y>=years[years.length-1]?' disabled':''}>›</button></div></div>${k}${tabs}${c}`};
@@ -395,9 +396,65 @@ const par=f.parentNode;const old=[q('.vdr'),tsel.closest('.two')].filter(Boolean
 const seg=document.createElement('div');seg.className='tseg';seg.innerHTML=['Saída','Entrada','Transferência'].map(t=>`<button type="button" data-ty="${t}">${t==='Transferência'?'Transf.':t}</button>`).join('');
 const row2=document.createElement('div');row2.className='two';row2.appendChild(dl);row2.appendChild(cw);
 const grp=(id,title,nodes,open)=>{const d=document.createElement('div');d.className='mgrp'+(open?' on':'');d.dataset.g=id;d.innerHTML=`<button type="button" class="mgh"><span>${title}</span><i>▸</i></button><div class="mgb"></div>`;const b=d.querySelector('.mgb');nodes.forEach(n=>n&&b.appendChild(n));return d};
-const g1=grp('t','Tags e motivo',[tw,wl],!!((e.tags&&e.tags.length)||e.why));const g2=grp('p','Cartão, pagamento e conta',[nrw,prw,payw],!!(isPreM||e.card||(e.id&&e.pay)));
+const g1=grp('t','Tags e motivo',[tw,wl],!!((e.tags&&e.tags.length)||e.why));const g2=grp('p','Cartão, pagamento e conta',[nrw,prw,q('#dsw'),payw],!!(isPreM||e.card||(e.id&&e.pay)));
 const ref=par.querySelector(':scope>.btns')||null;const ord=[seg,vl,f,icp,row2,trw,pd,g1,g2];ord.forEach(n=>{if(n)par.insertBefore(n,ref&&ref.parentNode===par?ref:q('#del'))});{const hid=document.createElement('div');hid.style.display='none';hid.appendChild(tsel.closest('label'));par.appendChild(hid)}old.forEach(o=>o.remove());
 const mark=()=>{seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ty===tsel.value));g2.style.display=tsel.value==='Transferência'?'none':''};
 seg.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;tsel.value=b.dataset.ty;tsel.dispatchEvent(new Event('change',{bubbles:true}));mark()});tsel.addEventListener('change',mark);mark();
 m.addEventListener('click',ev=>{const h=ev.target.closest('.mgh');if(h)h.parentNode.classList.toggle('on')});
 const vi=q('#v');if(vi&&!e.id)setTimeout(()=>{try{vi.focus()}catch(x){}},60)}
+
+/* ===== v1.7.0: desconto ao pagar (parcela/fatura com desconto, antecipar com desconto, Resumo do ano) ===== */
+const dsR=v=>Math.round(v*100)/100;const MNo=k=>MLONG[+String(k).slice(5,7)-1];
+function discOf(r){let d=0;if(r.kind==='model')d=(ovr[r.id]||{}).disc||0;else if(r.kind==='free'){const e=entries.find(x=>x.id===r.id);d=e&&e.disc>0&&!e.prepay?e.disc:0}return d>0?d:0}
+function discChip(r){try{const d=discOf(r);return d>0?`<div class="why"><span class="chip dsc">Desconto ${money(d)}</span></div>`:''}catch(e){return ''}}
+const dsMonths=(mk,n)=>[...Array(n)].map((_,i)=>addM(mk,i+1)).filter(k=>KEYS.includes(k));
+function dsRowAt(k,r){return month(k).model.find(x=>x.idx===r.idx)}
+/* janelinha do ✓ da linha de cartão/empréstimo em Lançamentos */
+function payRowModal(r){const mk=KEYS[cur];const base=dsR(r.auto!=null?r.auto:(r.value||0));const refs=dsMonths(mk,4);
+const S={md:'d',pay:r.pay||null,ref:refs[0]||null,mark:true};
+const mdl=`<h3>Pagar ${esc(r.name)}</h3><div class="hint" id="dsub" style="margin:-2px 0 8px"></div><div class="stab" id="dsmd" style="display:flex;margin:0 0 12px">${[['c','Valor cheio'],['d','Com desconto'],['a','Outro mês (antecipar)']].map(x=>`<button type="button" data-md="${x[0]}" style="flex:1 1 auto">${x[1]}</button>`).join('')}</div><div id="dsb"></div><div class="hint" style="margin:10px 0 4px">Como foi pago</div><div id="pay"></div>`;
+modal(mdl,async m=>{const paid=num((m.querySelector('#dq')||{}).value);
+if(S.md==='c'){const o={...(ovr[r.id]||{}),paid:true};if(S.pay)o.pay=S.pay;else delete o.pay;await save('ovr/'+r.id,o);return}
+if(paid==null||paid<0){alert2(m,'Digite quanto você pagou.');return false}
+if(S.md==='d'){const o={...(ovr[r.id]||{}),paid:true,value:dsR(paid)};const d=dsR(base-paid);if(Math.abs(d)>0.004)o.disc=d;else delete o.disc;if(S.pay)o.pay=S.pay;else delete o.pay;await save('ovr/'+r.id,o);return}
+if(!S.ref){alert2(m,'Escolha o mês.');return false}
+const rr=dsRowAt(S.ref,r);const b2=dsR(rr?(rr.auto!=null?rr.auto:rr.value||0):0);const d2=dsR(b2-paid);if(paid>b2+0.004){alert2(m,'O valor pago é maior que a parcela de '+MNo(S.ref)+' ('+money(b2)+').');return false}
+const td=todayIso();const doc={month:mk,date:td.slice(0,7)===mk?td:mk+'-01',name:'Pagamento antecipado',type:'Saída',cat:'Despesas Extras',card:r.card,value:dsR(paid),paid:true,ord:Date.now(),link:null,kind:null,pay:S.pay||null,prepay:true,for:S.ref};if(d2>0.004)doc.disc=d2;
+const eid=uid();await save('entries/'+eid,doc);if(S.mark)await dsMarkRow({...doc,card:r.card},eid)},
+(m,close)=>{const q=s=>m.querySelector(s);const wp=wirePay(m,S);m.querySelector('#ms').textContent='Marcar como paga';
+const paint=()=>{q('#dsmd').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.md===S.md));
+const sub={c:'Parcela de '+MNo(mk)+' · '+money(base),d:'Parcela de '+MNo(mk)+' · '+money(base),a:'Antecipar a parcela de outro mês'}[S.md];q('#dsub').textContent=sub;
+let h='';if(S.md==='c')h=`<div class="dsres">Marca a parcela de ${esc(MNo(mk))} (${money(base)}) como paga, valor cheio.</div>`;
+else if(S.md==='d')h=`<label class="f">Quanto você pagou<span class="rsw"><i>R$</i><input id="dq" inputmode="decimal" placeholder="0,00"></span></label><div class="dsres" id="dr"></div>`;
+else h=`<div class="hint" style="margin:0 0 4px">Referente a</div><div class="pmrow" id="drf">${refs.map(k=>`<button type="button" data-rf="${k}" class="${S.ref===k?'on':''}">${esc(MNo(k))}</button>`).join('')}</div><label class="f">Quanto você pagou<span class="rsw"><i>R$</i><input id="dq" inputmode="decimal" placeholder="0,00"></span></label><div class="dsres" id="dr"></div><label class="ckl"><input type="checkbox" id="dk" ${S.mark?'checked':''}> Marcar a linha de <b id="dkn"></b> como paga</label>`;
+q('#dsb').innerHTML=h;const dq=q('#dq');if(dq){dq.oninput=calc;dq.focus()}const dk=q('#dk');if(dk)dk.onchange=()=>{S.mark=dk.checked};calc()};
+const bs=()=>{if(S.md==='a'){const rr=S.ref&&dsRowAt(S.ref,r);return dsR(rr?(rr.auto!=null?rr.auto:rr.value||0):0)}return base};
+const calc=()=>{const dr=q('#dr');const kn=q('#dkn');if(kn&&S.ref)kn.textContent=r.name+' de '+MNo(S.ref).toLowerCase();if(!dr)return;const b=bs();const p=num((q('#dq')||{}).value);
+if(p==null){dr.innerHTML='Digite o valor para ver o desconto.';return}const d=dsR(b-p);
+dr.innerHTML=S.md==='a'?`Parcela de <b>${money(b)}</b> · ${d>0.004?`desconto <b class="ok">${money(d)}</b>`:d<-0.004?`<span class="bad">pagou ${money(-d)} a mais</span>`:'sem desconto'}<br>Sai da conta <b class="ok">${money(p)}</b> · a parcela de ${esc(MNo(S.ref||mk))} fica <b class="ok">paga</b>`
+ :(d>0.004?`Desconto calculado: <b class="ok">${money(d)}</b><br>Sai da conta <b class="ok">${money(p)}</b> · a parcela de ${money(b)} fica <b class="ok">paga</b>`:d<-0.004?`Você pagou <b class="bad">${money(-d)}</b> a mais que a parcela.<br>Sai da conta <b>${money(p)}</b> · a parcela fica <b class="ok">paga</b>`:`Sem desconto: a parcela de ${money(b)} fica paga.`)};
+q('#dsmd').onclick=e=>{const b=e.target.closest('button[data-md]');if(!b)return;S.md=b.dataset.md;paint()};
+m.addEventListener('click',e=>{const b=e.target.closest('button[data-rf]');if(!b)return;S.ref=b.dataset.rf;m.querySelectorAll('#drf button').forEach(x=>x.classList.toggle('on',x===b));calc()});
+paint()})}
+/* marca a linha do cartão do mês de referência como paga, só se o pagamento antecipado cobre a fatura inteira */
+async function dsMarkRow(doc,eid){const ref=doc.for;if(!ref||!doc.card)return;const idx=cfg.model.findIndex(x=>x.card===doc.card);if(idx<0)return;
+const c=month(ref).cards.find(x=>x.name===doc.card);const ja=(entries.find(x=>x.id===eid)?0:(doc.value||0)+(doc.disc>0?doc.disc:0));
+if(!c||c.pagoAntes+ja<c.fatura-0.005){setTimeout(()=>toast('Não marquei a fatura de '+MNo(ref)+': ainda falta cobrir parte dela.'),2500);return}
+const key=ref+'-'+idx;await save('ovr/'+key,{...(ovr[key]||{}),paid:true})}
+function dsEntryWire(m,isPreM,e){if(!isPreM)return;const q=s=>m.querySelector(s);const ds=q('#ds');if(!ds)return;
+const upd=()=>{const v=num((q('#v')||{}).value),d=num(ds.value),k=(q('#k')||{}).value,pf=(q('#pf')||{}).value;const o=q('#dsr');if(!o)return;
+if(d!=null&&d>0&&v!=null){o.textContent='Cobre '+money(v+d)+(pf?' da fatura de '+MNo(pf):'')+' (pago '+money(v)+' + desconto '+money(d)+')'}else o.textContent=''};
+['#v','#ds','#pf','#k'].forEach(s=>{const el=q(s);if(el){el.addEventListener('input',upd);el.addEventListener('change',upd)}});upd()}
+/* Compras: parcela já coberta pelo pagamento antecipado */
+function payCoveredModal(id,cd){const p=purchases.find(x=>x.id===id);if(!p)return;
+modal(`<h3>Já está coberta</h3><div class="hint" style="margin:-2px 0 8px">O pagamento antecipado do ${esc(cd.name)} (${money(cd.pagoAntes)}) já cobre esta fatura.</div><div class="dsres">Criar o lançamento "Parcela ${esc(p.name)} paga" mesmo assim? Isso desconta o valor duas vezes.</div>`,async()=>{await pay(id,'prepaid')},m=>{m.querySelector('#ms').textContent='Criar mesmo assim';m.querySelector('#mc').textContent='Não criar'})}
+/* Compras: pagar a parcela do mês com desconto */
+function payDiscModal(id){const p=purchases.find(x=>x.id===id);const mk=KEYS[cur];const r=p&&inst(p,mk);if(!r||r.pending)return;const S={pay:null};
+modal(`<h3>Pagar parcela com desconto</h3><div class="hint" style="margin:-2px 0 8px">${esc(p.name)} · parcela de ${money(r.value)}</div><label class="f">Quanto você pagou<span class="rsw"><i>R$</i><input id="dq" inputmode="decimal" placeholder="0,00"></span></label><div class="dsres" id="dr">Digite o valor para ver o desconto.</div><div class="hint" style="margin:10px 0 4px">Como foi pago</div><div id="pay"></div>`,async m=>{const v=num(m.querySelector('#dq').value);if(v==null||v<0){alert2(m,'Digite quanto você pagou.');return false}const d=dsR(r.value-v);await pay(id,'prepaid',{value:dsR(v),disc:d>0.004?d:0,pay:S.pay||null})},
+(m,close)=>{wirePay(m,S);m.querySelector('#ms').textContent='Pagar';const dq=m.querySelector('#dq');dq.focus();dq.oninput=()=>{const v=num(dq.value);const o=m.querySelector('#dr');if(v==null){o.textContent='Digite o valor para ver o desconto.';return}const d=dsR(r.value-v);o.innerHTML=d>0.004?`Desconto: <b class="ok">${money(d)}</b><br>Sai da conta <b class="ok">${money(v)}</b> · a parcela fica <b class="ok">paga</b>`:d<-0.004?`Você pagou <b class="bad">${money(-d)}</b> a mais.`:'Sem desconto.'}})}
+/* Resumo do ano: descontos conseguidos */
+function dsYear(y){const L=[];entries.forEach(e=>{if(e.paid&&e.disc>0&&String(e.month||e.date||'').slice(0,4)==String(y)){L.push({d:e.date||e.month+'-01',n:(e.card?e.card+' · ':'')+(e.name||''),pago:e.value||0,disc:e.disc,ref:e.for})}});
+Object.keys(ovr).forEach(k=>{const o=ovr[k],mm=/^(\d{4}-\d{2})-(\d+)$/.exec(k);if(o&&o.paid&&o.disc>0&&mm&&mm[1].slice(0,4)==String(y)){const r=cfg.model[+mm[2]];L.push({d:mm[1]+'-'+String(Math.min(28,new Date().getDate())).padStart(2,'0'),n:(r?r.name:'Parcela')+' · '+MNo(mm[1]).toLowerCase(),pago:o.value||0,disc:o.disc})}});
+L.sort((a,b)=>a.d<b.d?-1:1);return{L,tot:dsR(L.reduce((s,x)=>s+x.disc,0))}}
+function dsList(y,fm){const D=dsYear(y);if(!D.L.length)return '<div class="hint">Nenhum pagamento com desconto em '+y+'. Quando você pagar uma parcela com desconto, ele aparece aqui.</div>';
+return D.L.map(x=>`<div class="pjr"><span><span class="chip">${+x.d.slice(8,10)} ${MN[+x.d.slice(5,7)-1]}</span> ${esc(x.n)}<br><span class="hint" style="margin:0">pagou ${fm(x.pago)} de ${fm(x.pago+x.disc)}</span></span><b style="color:#3B6D11">${fm(x.disc)}</b></div>`).join('')}

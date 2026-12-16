@@ -330,3 +330,9 @@ html.nr #bellmenu{left:8px;min-width:0;padding:8px}html.nr #moremenu{width:210px
 .mobent .vlf{text-align:center;font-size:12px;color:var(--tx2)}.mobent .vlf .rsw{justify-content:center}.mobent .vlf input#v{font-size:32px;font-weight:700;text-align:center;border:0;background:transparent;padding:4px 0;width:100%}.mobent .vlf .rsw i{font-size:20px;font-style:normal;font-weight:600}
 .mgrp{background:var(--soft);border-radius:12px;margin:0 0 8px}.mgh{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;color:var(--ac);font:inherit;font-weight:600;padding:12px}.mgh i{font-style:normal;transition:transform .15s}.mgrp.on .mgh i{transform:rotate(90deg)}.mgb{display:none;padding:0 12px 6px}.mgrp.on .mgb{display:block}
 .mobent .vlf .rsw{background:var(--soft);border:1px solid var(--bd)}.mobent .vlf .rsw input#v{outline:none!important;box-shadow:none!important;background:transparent!important}
+/* v1.7.0 desconto */
+.dsres{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:13px;margin:4px 0 10px;line-height:1.5}.dsres .ok{color:#3B6D11}.dsres .bad{color:#B3302F}
+.ckl{display:flex;gap:9px;align-items:center;font-size:13px;margin:2px 0 12px}.ckl input{width:18px;height:18px;flex:none}
+.chip.dsc{background:#EAF3DE;color:#27500A}
+.yk{grid-template-columns:repeat(5,1fr)}html.nr .yk{grid-template-columns:1fr 1fr}html.nr .yk>:nth-child(5){grid-column:1/-1}
+@media (max-width:1100px){.yk{grid-template-columns:repeat(3,1fr)}}
