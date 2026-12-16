@@ -3,14 +3,15 @@
 function inst(p,mk){
 const start=p.first||p.date.slice(0,7);const k=diff(start,mk)+1;const n=p.n==null?1:p.n;
 if(k<1)return null;if(n>0&&k>n)return null;
-const value=p.parcel!=null?p.parcel:(n>0?p.total/n:p.total);
+const pv=j=>{if(p.parcel!=null)return p.parcel;if(!(n>0))return Number.isFinite(p.total)?p.total:0;const T=Number.isFinite(p.total)?p.total:0;const b=Math.round(T/n*100)/100;return j===n?Math.round(T*100-b*100*(n-1))/100:b};
+const value=pv(k);
 if(p.payoff&&mk>p.payoff)return null;
 const stv=p.st&&p.st[mk];const pnd=stv?stv==='pend':(n===0&&!(p.ok&&p.ok[mk]));
 if(pnd)return{k,n,value,paid:false,pending:true,saldo:0};
-const last0=n===0?k:n;let last=last0;if(p.payoff)last=Math.min(last,diff(start,p.payoff));
-let minus=0;if(p.prepaid){const kp=diff(start,p.prepaid)+1;if(kp>=k&&kp<=last)minus=1}
+const last0=n===0?k:n;const last=last0;
+let minus=0;if(p.prepaid){const kp=diff(start,p.prepaid)+1;if(kp>=k&&kp<=last)minus=pv(kp)}
 if(p.payoff&&mk===p.payoff)return{k,n,value,paid:true,kind:'payoff',saldo:0};
-const saldo=value*Math.max(0,last-k+1-minus);
+const cnt=Math.max(0,last-k+1);let tot;if(p.parcel!=null||!(n>0))tot=value*cnt;else tot=Math.round((pv(1)*Math.max(0,cnt-1)+(cnt>0?(last===n?pv(n):pv(1)):0))*100)/100;const saldo=Math.max(0,tot-minus);
 if(p.prepaid===mk)return{k,n,value,paid:true,kind:'prepaid',saldo};
 return{k,n,value,paid:false,saldo};
 }
@@ -49,7 +50,7 @@ all.forEach(r=>{if(r.tr){if(r.paid){addA(r.tr.from,-(r.value||0));addA(r.tr.to,r
 const sr0=model.find(x=>x.cat==='Saldo mês anterior');if(sr0&&!sr0.paid)addA('_none',-prev);
 late.forEach(r=>{if(r.paid){sai+=r.value;by[r.cat]=(by[r.cat]||0)+r.value;addA(bucketOf(r.pay),-r.value)}else fs+=r.value});
 const lo=(pm0?pm0.lo:[]).concat(all.filter(r=>!r.tr&&r.type!=='Entrada'&&r.late&&r.late.on&&!r.paid).map(r=>({o:r,omk:mk})));
-const pendTot=items.filter(x=>x.pending).reduce((a,x)=>a+x.value,0);const res={v:cache.ver,model,free,items,cards,acc,late,lo,restante:ent-sai,prev,by,fe,fs:fs+pendTot,pend:pendTot,out:sai,inn:ent-(by['Saldo mês anterior']||0)};cache[mk]=res;return res}
+const pendTot=items.filter(x=>x.pending).reduce((a,x)=>a+x.value,0);const r2=x=>Math.round(x*100)/100;const res={v:cache.ver,model,free,items,cards,acc,late,lo,restante:r2(ent-sai),prev,by,fe,fs:fs+pendTot,pend:pendTot,out:sai,inn:ent-(by['Saldo mês anterior']||0)};cache[mk]=res;return res}
 function bump(){cache.ver=(cache.ver||0)+1}
 bump();
 
