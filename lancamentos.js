@@ -66,6 +66,7 @@ sb.onclick=async()=>{const name=q('#n').value.trim();const t=q('#t').value;if(t=
 const x={id:uid(),name,type:t,cat:q('#c').value,card:q('#k')?q('#k').value:'',value:num(q('#v').value),pay:st.pay?{...st.pay}:null,why:q('#w').value.trim()};Object.keys(x).forEach(k=>{if(x[k]===null||x[k]===''||x[k]===undefined)delete x[k]});
 await saveCfgPatch(c=>{c.tpl=(c.tpl||[]).filter(z=>z.name.toLowerCase()!==name.toLowerCase());c.tpl.push(x)});tpr();sb.textContent='Modelo salvo ✓';setTimeout(()=>{sb.textContent='Salvar como modelo'},1800)}}}
 
+if(isMob())try{mobEntry(m,e,st,isPreM)}catch(er){}
 const b=m.querySelector('#del');if(b)b.onclick=async()=>{const x=entries.find(z=>z.id===e.id);if(x&&x.link){await unlink(x)}await del('entries/'+e.id);close()}});
 }
 async function unlink(x){const p=purchases.find(q=>q.id===x.link);if(!p)return;const n={...p};if(x.kind==='prepaid')delete n.prepaid;if(x.kind==='payoff')delete n.payoff;delete n.id;await save('purchases/'+p.id,n)}

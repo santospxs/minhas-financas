@@ -5,13 +5,13 @@
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Minhas Finanças</title>
 <meta name="claude:search" content="App de controle financeiro pessoal em três colunas: resumo do mês com gráfico de rosca e cartões de crédito com limite, lançamentos do mês em ordem fixa e compras parceladas no cartão e empréstimos. Dá para marcar o que foi pago, quitar compras e pagar parte da fatura. Visual claro com cartões arredondados, parecido com um app de finanças.">
-<link rel="stylesheet" href="estilo.css?v=1.5.0">
+<link rel="stylesheet" href="estilo.css?v=1.6.0">
 </head>
 <body>
 <div class="top"><div class="tl"></div><div class="tc"><button class="ib" id="prev" aria-label="Mês anterior">‹</button><div class="mw"><button class="ttlb" id="ttlb" aria-label="Escolher mês"><span id="ttl">Carregando…</span><span style="font-size:12px;opacity:.6">▾</span></button><div class="menu mm" id="mmenu" style="display:none"></div></div><button class="ib" id="next" aria-label="Próximo mês">›</button></div><div class="tr"><span id="bkpill"></span><div class="mw"><button class="ib" id="vbtn" aria-label="Tela e zoom" title="Tela e zoom">⤢</button><div class="menu" id="vmenu" style="display:none;min-width:250px;padding:12px">
 <div class="vw"><div class="hint" style="margin:0 0 6px">Largura</div><div class="stab" id="wsel" style="margin-bottom:12px"><button data-w="0">Compacto</button><button data-w="1">Médio</button><button data-w="2">Largo</button></div></div>
 <div class="hint" style="margin:0 0 6px">Zoom <b id="zv">100%</b></div><div style="display:flex;align-items:center;gap:8px"><button class="ib" style="width:32px;height:32px" id="zm" aria-label="Diminuir">−</button><input type="range" id="zr" min="70" max="140" step="5" value="100" style="flex:1"><button class="ib" style="width:32px;height:32px" id="zp" aria-label="Aumentar">+</button></div>
-<div class="btns"><button class="btn sm2" id="zreset">Restaurar</button></div></div></div><button class="ib" id="undo" aria-label="Desfazer" title="Desfazer" style="position:relative;display:none"></button><button class="ib" id="trash" aria-label="Lixeira" title="Lixeira" style="position:relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg><span class="tdot"></span></button><button class="ib" id="eye" aria-label="Ocultar valores" title="Ocultar ou mostrar valores"></button><button class="ib" id="dbtn" aria-label="Modo claro ou escuro" title="Modo claro/escuro"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button><button class="ib" id="gear" aria-label="Configurar">⚙</button></div></div>
+<div class="btns"><button class="btn sm2" id="zreset">Restaurar</button></div></div></div><button class="ib" id="bell" aria-label="Avisos" title="Avisos" style="position:relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0"/></svg><span class="tdot"></span></button><button class="ib" id="undo" aria-label="Desfazer" title="Desfazer" style="position:relative;display:none"></button><button class="ib" id="trash" aria-label="Lixeira" title="Lixeira" style="position:relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg><span class="tdot"></span></button><button class="ib" id="eye" aria-label="Ocultar valores" title="Ocultar ou mostrar valores"></button><button class="ib" id="dbtn" aria-label="Modo claro ou escuro" title="Modo claro/escuro"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button><button class="ib" id="gear" aria-label="Configurar">⚙</button><button class="ib" id="more" aria-label="Mais opções" title="Mais opções" style="position:relative"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><span class="tdot"></span></button><div class="menu" id="bellmenu" style="display:none"></div><div class="menu" id="moremenu" style="display:none"></div></div></div>
 <div class="tabs" id="tabs"><button data-p="0" class="on">Resumo</button><button data-p="1">Lançamentos</button><button data-p="2">Compras</button></div>
 <div id="vbar"></div>
 <div class="wrap" id="app"><div class="empty" style="grid-column:1/-1">Carregando seus dados…</div></div>
@@ -20,14 +20,14 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" crossorigin="anonymous"></script>
 <script src="config.js"></script>
 <script src="supabase-adapter.js"></script>
-<script src="versao.js?v=1.5.0"></script>
-<script src="base.js?v=1.5.0"></script>
-<script src="icones.js?v=1.5.0"></script>
-<script src="calculos.js?v=1.5.0"></script>
-<script src="painel.js?v=1.5.0"></script>
-<script src="lancamentos.js?v=1.5.0"></script>
-<script src="configuracoes.js?v=1.5.0"></script>
-<script src="extras.js?v=1.5.0"></script>
-<script src="app.js?v=1.5.0"></script>
+<script src="versao.js?v=1.6.0"></script>
+<script src="base.js?v=1.6.0"></script>
+<script src="icones.js?v=1.6.0"></script>
+<script src="calculos.js?v=1.6.0"></script>
+<script src="painel.js?v=1.6.0"></script>
+<script src="lancamentos.js?v=1.6.0"></script>
+<script src="configuracoes.js?v=1.6.0"></script>
+<script src="extras.js?v=1.6.0"></script>
+<script src="app.js?v=1.6.0"></script>
 </body>
 </html>
