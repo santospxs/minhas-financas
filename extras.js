@@ -124,7 +124,7 @@ else if(b.dataset.cmy){const y=+b.dataset.cmy;if(st.years.includes(y)){if(st.yea
 
 function projData(){const out=[],asm={},miss={};let base=0;for(let i=cur;i<Math.min(KEYS.length,cur+6);i++){const k=KEYS[i];const m=month(k);const sr=m.model.find(x=>x.cat==='Saldo mês anterior');const srv=sr?(sr.value||0):0;
 let net=m.inn+m.fe-(sr&&!sr.paid?srv:0)-m.out-m.fs;
-m.model.forEach((r,idx)=>{if(r.cat==='Saldo mês anterior'||r.card||r.value!=null)return;let v=null;for(let j=i-1;j>=0&&v==null;j--){const o=ovr[KEYS[j]+'-'+idx];if(o&&o.value!=null)v=o.value}if(v){net+=r.type==='Entrada'?v:-v;asm[r.name]=v}else miss[r.name]=1});
+m.model.forEach((r,idx)=>{if(r.cat==='Saldo mês anterior'||r.card||r.value!=null||r.ended)return;let v=null;for(let j=i-1;j>=0&&v==null;j--){const o=ovr[KEYS[j]+'-'+idx];if(o&&o.value!=null)v=o.value}if(v){net+=r.type==='Entrada'?v:-v;asm[r.name]=v}else miss[r.name]=1});
 if(i===cur)base=srv;base=Math.round((base+net)*100)/100;out.push({k,v:base})}return{out,asm,miss:Object.keys(miss)}}
 function projModal(tab0){const D=projData();const out=D.out;
 modal('<div id="pj"></div>',async()=>true,(mm,close)=>{mm.querySelector('#mc').parentNode.style.display='none';mm.querySelector('.mdl').style.width='min(640px,100%)';const body=mm.querySelector('#pj');const mesesH=()=>{

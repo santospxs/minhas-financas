@@ -34,10 +34,10 @@ entries.forEach(e=>{if(e.paid&&isPre(e)&&preFor(e)===mk){const c=cards.find(x=>x
 const model=cfg.model.map((m,idx)=>{const o=ovr[mk+'-'+idx]||{};let auto=null;
 if(m.cat==='Saldo mês anterior')auto=prev;
 else if(m.card){const c=cards.find(x=>x.name===m.card);auto=c?Math.max(0,c.fatura-c.pagoAntes):0}
-else auto=m.value==null?null:m.value;
+else auto=m.end&&mk>=m.end?null:(m.value==null?null:m.value);
 const value=o.value!=null?o.value:auto;
 const day=o.date?o.date:mk+'-'+String(Math.min(m.day||1,dim)).padStart(2,'0');
-return{kind:'model',idx,id:mk+'-'+idx,name:m.name,type:m.type,cat:m.cat,card:m.card||'',date:day,value,auto,over:o.value!=null,pay:o.pay,late:o.late||null,omk:mk,pre:(m.card&&(cards.find(x=>x.name===m.card)||{}).pre)||[],fat:m.card?((cards.find(x=>x.name===m.card)||{}).fatura):null,paid:o.paid!=null?!!o.paid:m.cat==='Saldo mês anterior'}});
+return{kind:'model',idx,id:mk+'-'+idx,name:m.name,type:m.type,cat:m.cat,card:m.card||'',date:day,value,auto,over:o.value!=null,pay:o.pay,ended:!!(m.end&&mk>=m.end),late:o.late||null,split:(m.cat==='Saldo mês anterior'&&o.split)||null,omk:mk,pre:(m.card&&(cards.find(x=>x.name===m.card)||{}).pre)||[],fat:m.card?((cards.find(x=>x.name===m.card)||{}).fatura):null,paid:o.paid!=null?!!o.paid:m.cat==='Saldo mês anterior'}});
 cards.forEach(c=>{c.aPagar=Math.max(0,c.fatura-c.pagoAntes);
 const fp=model.some(r=>r.card===c.name&&r.paid);
 c.livre=c.limit==null?null:c.limit-(c.saldo-(fp?c.fatura:c.pagoAntes));
@@ -48,6 +48,8 @@ let ent=0,sai=0,fe=0,fs=0;const by={};const acc={...(pm0?pm0.acc:{})};const addA
 const late=[];(pm0?pm0.lo:[]).forEach(x=>{const L=x.o.late;if(L.paidAt&&L.paidAt<mk)return;const k=diff(x.omk,mk);const dd=String(Math.min(+(x.o.date||'').slice(8,10)||1,dim)).padStart(2,'0');late.push({kind:'late',id:'late~'+x.o.id+'~'+mk,oid:x.o.id,okind:x.o.kind,oidx:x.o.kind==='model'?x.o.idx:-1,omk:x.omk,k,name:x.o.name,type:'Saída',cat:x.o.cat,card:x.o.card||'',date:mk+'-'+dd,value:lateAmt(x.o.value||0,L,x.omk,k),base:x.o.value||0,ov:!!(L.ov&&L.ov[mk]!=null),paid:L.paidAt===mk,pay:L.pay||null,late:L})});
 all.forEach(r=>{if(r.tr){if(r.paid){addA(r.tr.from,-(r.value||0));addA(r.tr.to,r.value||0)}return}const v=r.value||0;if(r.paid){if(r.type==='Entrada')ent+=v;else sai+=v;by[r.cat]=(by[r.cat]||0)+v;addA(bucketOf(r.pay),r.cat==='Saldo mês anterior'?v-prev:(r.type==='Entrada'?v:-v))}else if(!(r.late&&r.late.on&&r.late.paidAt)){if(r.type==='Entrada')fe+=v;else fs+=v}});
 const sr0=model.find(x=>x.cat==='Saldo mês anterior');if(sr0&&!sr0.paid)addA('_none',-prev);
+if(sr0&&sr0.paid&&prev>0.004){let room=Math.max(0,acc['_none']||0);const mv=(k,x)=>{x=Math.min(x,room);if(x<=0.004)return;room=Math.round((room-x)*100)/100;addA('_none',-x);addA(k,x)};
+if(sr0.split){Object.keys(sr0.split).forEach(k=>{const x=+sr0.split[k]||0;if(x>0&&(k==='dinheiro'||accOf(k)))mv(k,x)})}else{const bk=bucketOf(sr0.pay);if(bk!=='_none')mv(bk,prev)}}
 late.forEach(r=>{if(r.paid){sai+=r.value;by[r.cat]=(by[r.cat]||0)+r.value;addA(bucketOf(r.pay),-r.value)}else fs+=r.value});
 const lo=(pm0?pm0.lo:[]).concat(all.filter(r=>!r.tr&&r.type!=='Entrada'&&r.late&&r.late.on&&!r.paid).map(r=>({o:r,omk:mk})));
 const pendTot=items.filter(x=>x.pending).reduce((a,x)=>a+x.value,0);const r2=x=>Math.round(x*100)/100;const res={v:cache.ver,model,free,items,cards,acc,late,lo,restante:r2(ent-sai),prev,by,fe,fs:fs+pendTot,pend:pendTot,out:sai,inn:ent-(by['Saldo mês anterior']||0)};cache[mk]=res;return res}
