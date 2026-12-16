@@ -22,6 +22,7 @@ else if(a==='undo'){t.classList.remove('on');await undo(id)}
 else if(a==='goals')goalsModal();
 else if(a==='myr'){mmYear+=+id}
 else if(a==='mhoje'){const k=todayIso().slice(0,7),i=KEYS.indexOf(k);if(i>=0&&!isHid(k)){cur=i;curKey=KEYS[cur];mmYear=null;document.getElementById('mmenu').style.display='none'}else toast('O mês de hoje não está na lista.')}
+else if(a==='yres'){document.getElementById('mmenu').style.display='none';yearModal(mmYear)}
 else if(a==='copym'){document.getElementById('mmenu').style.display='none';copyMonth()}
 else if(a==='mgr'){document.getElementById('mmenu').style.display='none';monthsModal()}
 else if(a==='gom'){cur=+id;curKey=KEYS[cur];mmYear=null;document.getElementById('mmenu').style.display='none'}
@@ -60,7 +61,7 @@ document.getElementById('wsel').onclick=e=>{const b=e.target.closest('button');i
 const setZ=z=>{view.z=Math.max(70,Math.min(140,z));applyView(true)};
 document.getElementById('zr').oninput=e=>{document.getElementById('zv').textContent=e.target.value+'%'};document.getElementById('zr').onchange=e=>setZ(+e.target.value);
 document.getElementById('zm').onclick=()=>setZ(view.z-5);document.getElementById('zp').onclick=()=>setZ(view.z+5);document.getElementById('zreset').onclick=()=>setZ(100);
-document.getElementById('ttlb').onclick=e=>{e.stopPropagation();const m=document.getElementById('mmenu');m.style.display=m.style.display==='none'?'block':'none';if(m.style.display==='block'){const c=m.querySelector('.cur');if(c)m.scrollTop=Math.max(0,c.offsetTop-60);mmUpd()}};document.getElementById('mmenu').addEventListener('scroll',mmUpd);
+document.getElementById('ttlb').onclick=e=>{e.stopPropagation();const m=document.getElementById('mmenu');m.style.display=m.style.display==='none'?'block':'none';if(m.style.display==='block'){m.style.transform='';{const r=m.getBoundingClientRect(),W=document.documentElement.clientWidth,sh=r.left<8?8-r.left:(r.right>W-8?W-8-r.right:0);if(sh)m.style.transform='translateX(calc(-50% + '+Math.round(sh)+'px))'}const c=m.querySelector('.cur');if(c)m.scrollTop=Math.max(0,c.offsetTop-60);mmUpd()}};document.getElementById('mmenu').addEventListener('scroll',mmUpd);
 document.addEventListener('click',e=>{const m=document.getElementById('mmenu');if(m&&m.style.display!=='none'&&!e.target.closest('[data-a="gom"]')&&!e.target.closest('[data-a^="add"]')&&!e.target.closest('#ttlb')&&!e.target.closest('#mmenu'))m.style.display='none'});
 const EYE2=o=>o?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l18 18"/><path d="M10.6 6.1A10.9 10.9 0 0 1 12 6c6.4 0 10 6 10 6a17 17 0 0 1-3.2 3.9M6.6 7.6A16.7 16.7 0 0 0 2 12s3.6 6 10 6c1.7 0 3.2-.4 4.5-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 const paintEye=()=>{const b=document.getElementById('eye');if(b){b.innerHTML=EYE2(!hideV);b.setAttribute('aria-pressed',String(hideV));b.title=hideV?'Mostrar valores':'Ocultar valores';b.setAttribute('aria-label',b.title)}};
