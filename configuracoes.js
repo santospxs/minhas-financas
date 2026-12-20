@@ -123,7 +123,7 @@ else{const shown=Math.min(n,24);const lastK=addM(start,n-1);h+=`<div class="pvh"
 if(pc!=null&&Math.abs(pc*n-tot)>0.01)h+=`<div class="hint" style="margin:6px 0 0">Atenção: ${n} parcelas de ${fm(pc)} somam <b>${fm(pc*n)}</b>, diferente do valor total (${fm(tot)}).</div>`}
 const cd=cfg.cards.find(c=>c.name===card);const same=!isNew&&p.card===card;let ef='';
 if(cd&&KEYS.includes(start)){const c0=month(start).cards.find(c=>c.name===card);const r=inst(tmp,start),o=same?inst(p,start):null;const add=r&&!r.pending&&!r.kind?r.value:0,old=o&&!o.pending&&!o.kind?o.value:0;
-if(c0&&Math.abs(add-old)>0.004)ef+=`<div>Fatura de ${lbl4(start)} do ${esc(card)}: de ${fm(c0.fatura)} para <b>${fm(c0.fatura-old+add)}</b>.</div>`}
+if(c0&&Math.abs(add-old)>0.004){ef+=`<div>Fatura de ${lbl4(start)} do ${esc(card)}: de ${fm(c0.fatura)} para <b>${fm(c0.fatura-old+add)}</b>.</div>`;const pg=c0.pagoAntes||0;if(pg>0.004){const f0=Math.max(0,c0.fatura-pg),f1=Math.max(0,c0.fatura-old+add-pg);ef+=`<div>Já pago antes: <b>${fm(pg)}</b> · Falta pagar: de ${fm(f0)} para <b>${fm(f1)}</b>.</div>`}}}
 if(cd&&cd.limit!=null&&KEYS.includes(mk)){const c1=month(mk).cards.find(c=>c.name===card);const rn=inst(tmp,mk),ro=same?inst(p,mk):null;const ns=rn?rn.saldo:0,os=ro?ro.saldo:0;
 if(c1&&c1.livre!=null&&Math.abs(ns-os)>0.004){const l1=c1.livre-(ns-os);ef+=`<div>Limite livre do ${esc(card)} em ${lbl4(mk)}: de ${fm(c1.livre)} para <b${l1<0?' style="color:#A32D2D"':''}>${fm(l1)}</b>${l1<0?' (passa do limite)':''}.</div>`}}
 if(ef)h+=`<div class="hint pvf">${ef}</div>`;
