@@ -1,15 +1,26 @@
 /* Minhas Finanças — Janelas de lançamento, metas, copiar mês, backup/restauração e contas.
    Arquivos carregados em ordem pelo index.html; compartilham as mesmas variáveis. */
 function modal(html,onSave,extra){
-const m=document.getElementById('modal');
-m.innerHTML=`<div class="ovl"><div class="mdl" role="dialog">${html}<div class="btns" style="justify-content:flex-end"><button class="btn" id="mc">Cancelar</button><button class="btn pri" id="ms">Salvar</button></div></div></div>`;
-const close=()=>{m.innerHTML=''};
+const root=document.getElementById('modal');const m=document.createElement('div');/* cada janela tem o seu próprio elemento: nada de uma sobra na outra */
+m.innerHTML=`<div class="ovl"><div class="mdl" role="dialog" aria-modal="true">${html}<div class="btns" style="justify-content:flex-end"><button class="btn" id="mc">Cancelar</button><button class="btn pri" id="ms">Salvar</button></div></div></div>`;
+root.replaceChildren(m);
+const close=()=>{m.remove()};
 const bk=document.createElement('button');bk.type='button';bk.className='mback';bk.setAttribute('aria-label','Voltar');bk.innerHTML='‹';bk.onclick=close;m.querySelector('.mdl').prepend(bk);
 m.querySelector('#mc').onclick=close;m.querySelector('.ovl').addEventListener('mousedown',e=>{if(e.target.classList.contains('ovl'))close()});
-m.querySelector('#ms').onclick=async()=>{try{const r=await onSave(m);if(r!==false)close()}catch(e){alert2(m,'Não foi possível salvar. Tente de novo.')}};
+const ms=m.querySelector('#ms');let busy=false;
+/* Salvar: ignora toque repetido (antes duplicava). A tela já mostra o resultado; se a internet demorar, a janela sai da frente e só volta se der erro. */
+ms.onclick=async()=>{if(busy)return;busy=true;const ov=m.querySelector('.ovl'),lb=ms.textContent;const free=()=>{busy=false;ms.disabled=false;ms.textContent=lb};let slow=0;
+try{const p=Promise.resolve(onSave(m));const st=await Promise.race([p.then(()=>1),new Promise(z=>setTimeout(()=>z(0),60))]);
+if(!st){ms.disabled=true;ms.textContent='Salvando…';ov.style.display='none';slow=setTimeout(()=>toast('Salvando… a internet está lenta.'),1500)}
+const r=await p;clearTimeout(slow);if(r!==false)close();else{ov.style.display='';free()}}
+catch(e){clearTimeout(slow);window.__lastFail=Date.now();free();if(m.isConnected){ov.style.display='';alert2(m,'Não foi possível salvar. Tente de novo.')}else toast('Não consegui salvar. Confira a internet e tente de novo.')}};
 if(extra)extra(m,close);
 }
-function alert2(m,t){let a=m.querySelector('.err');if(!a){a=document.createElement('div');a.className='warn err';m.querySelector('.mdl').prepend(a)}a.textContent=t}
+function alert2(m,t){let a=m.querySelector('.err');if(!a){a=document.createElement('div');a.className='warn err';a.setAttribute('role','alert');m.querySelector('.mdl').prepend(a)}a.textContent=t;const d=m.querySelector('.mdl');if(d)d.scrollTop=0}
+/* teclado (PC): Enter salva nos campos de texto do formulário; Esc fecha a janela da frente */
+document.addEventListener('keydown',e=>{if(e.isComposing)return;const ov=[...document.querySelectorAll('.ovl')].filter(x=>x.style.display!=='none').pop();if(!ov)return;
+if(e.key==='Escape'){const b=ov.querySelector('.mback')||ov.querySelector('[data-x=close],[data-x=no]');if(b){e.preventDefault();b.click()}}
+else if(e.key==='Enter'&&e.target.tagName==='INPUT'&&/^(n|v|w|ds|dq|q|t|pc|l)$/.test(e.target.id)&&ov.contains(e.target)){const s=ov.querySelector('#ms');if(s&&s.offsetParent){e.preventDefault();s.click()}}});
 const optList=(arr,sel,blank)=>(blank?'<option value="">'+blank+'</option>':'')+arr.map(x=>`<option ${x===sel?'selected':''}>${esc(x)}</option>`).join('');
 const catNames=keep=>cfg.categories.filter(c=>c!=='Pagar fatura'||c===keep);
 
@@ -27,7 +38,7 @@ m.querySelector('#pl').addEventListener('click',ev=>{const b=ev.target.closest('
 })}
 function entryModal(e,preset){
 e=e||{};const mk=KEYS[cur];const isNew=!e.id;const isTr=e.kind==='transfer';const dfv=t=>Object.assign({m:t==='Entrada'?'':'pix',paid:false},(cfg.defs||{})[t==='Entrada'?'in':'out']||{});const defPay=t=>{if(t==='Transferência')return null;const d=dfv(t);return d.m?{m:d.m,a:null}:null};const st={pt:!!(e.id||(preset&&preset.pay)),dt:!!(e.id||(preset&&preset.paid!=null)),pay:e.pay||(preset&&preset.pay)||null,from:isTr?nb(e.from):null,to:isTr?nb(e.to):null,ic:(e.id&&entries.find(x=>x.id===e.id)||{}).ic||null};
-const d=e.date||preset&&preset.date||(mk===new Date().toISOString().slice(0,7)?new Date().toISOString().slice(0,10):mk+'-01');
+const d=e.date||preset&&preset.date||(mk===todayIso().slice(0,7)?todayIso():mk+'-01');
 const p=preset||{};const tp00=e.type||p.type||'Saída';if(isNew&&!isTr&&!st.pt)st.pay=defPay(tp00);const paid0=e.paid!=null?e.paid:(p.paid!=null?p.paid:(isNew&&!isTr&&tp00!=='Transferência'&&!!dfv(tp00).paid));const isPreM=!!(e.prepay||e.cat==='Pagar fatura'||p.prepay);const pf0=e.for||e.month||mk;const pfOpts=KEYS.map(k=>`<option value="${k}"${k===pf0?' selected':''}>${esc(MLONG[ym(k)[1]-1][0].toUpperCase()+MLONG[ym(k)[1]-1].slice(1))} ${ym(k)[0]}</option>`).join('');const tp0=isTr?'Transferência':(e.type||p.type||'Saída');
 let tagCtl=null;modal(`<h3>${isNew?'Novo lançamento':'Editar lançamento'}</h3>
 ${isNew&&!isTr?'<div id="tpw"></div>':''}<label class="f nmf">Nome<input id="n" value="${esc(isTr&&e.name==='Transferência'?'':(e.name||p.name||''))}" placeholder="Ex.: Mercado"></label><div id="icp"></div>
@@ -36,9 +47,9 @@ ${isNew&&!isTr?'<div id="tpw"></div>':''}<label class="f nmf">Nome<input id="n" 
 <div class="two"><label class="f">Tipo<select id="t">${optList(['Saída','Entrada','Transferência'],tp0)}</select></label><label class="f" id="cw">Categoria<select id="c">${optList(catNames(e.cat),e.cat||p.cat||'Despesas Extras')}</select></label></div>
 <label class="f">Motivo (opcional)<input id="w" value="${esc(e.why||'')}" placeholder="Ex.: Pagamento do freela do site"></label>
 <div id="trw" style="display:none"><div class="hint" style="margin:0 0 4px">De qual conta</div><div class="pmrow" id="trf"></div><div class="hint" id="trfb" style="margin:4px 0 0"></div><div class="hint" style="margin:8px 0 4px">Para qual conta</div><div class="pmrow" id="trt"></div></div>
-<label class="f" id="nrw">${isPreM?'Cartão da fatura que está pagando':'Cartão (só para pagar fatura)'}<select id="k">${optList(cfg.cards.map(c=>c.name),e.card||'', 'Nenhum')}</select></label>${isPreM?`<label class="f" id="prw">Referente à fatura de<select id="pf">${pfOpts}</select><span class="hint" style="margin:4px 0 0">O dinheiro sai no mês deste lançamento e abate a fatura do mês escolhido.</span></label><div id="dsw"><label class="f">Desconto obtido <span class="hint" style="margin:0">(opcional)</span><span class="rsw"><i>R$</i><input id="ds" inputmode="decimal" value="${e.disc>0?String(e.disc).replace('.',','):''}" placeholder="0,00"></span></label><div class="hint" id="dsr" style="margin:-4px 0 8px"></div>${isNew?'<label class="ckl"><input type="checkbox" id="dsk"> Já marcar a fatura do mês como paga</label>':''}</div>`:''}
+<label class="f" id="nrw">${isPreM?'Cartão da fatura que está pagando':'Cartão (só para pagar fatura)'}<select id="k">${optList(cfg.cards.map(c=>c.name),e.card||'', 'Nenhum')}</select></label>${isPreM?`<label class="f" id="prw">Referente à fatura de<select id="pf">${pfOpts}</select><span class="hint" style="margin:4px 0 0">O dinheiro sai no mês deste lançamento e abate a fatura do mês escolhido.</span></label><div id="dsw"><label class="f">Desconto obtido (opcional)<span class="rsw"><i>R$</i><input id="ds" inputmode="decimal" value="${e.disc>0?String(e.disc).replace('.',','):''}" placeholder="0,00"></span></label><div class="hint" id="dsr" style="margin:-4px 0 8px"></div>${isNew?'<label class="ckl"><input type="checkbox" id="dsk"> Já marcar a fatura do mês como paga</label>':''}</div>`:''}
 <div style="display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px;font-size:14px"><span id="pdl">Já foi pago</span><button type="button" class="tgl ${paid0?'on':''}" id="pdt" role="switch"><i></i></button></div><div id="payw"><div class="hint" style="margin:0 0 4px" id="pml">Como foi pago</div><div id="pay"></div></div>
-${isNew?'':'<button class="btn" id="del" style="color:#A32D2D">Excluir lançamento</button>'}`,
+${isNew?'':'<button class="btn" id="del" style="color:var(--neg)">Excluir lançamento</button>'}`,
 async m=>{const t=m.querySelector('#t').value,tr=t==='Transferência';const name0=m.querySelector('#n').value.trim(),v=num(m.querySelector('#v').value),date=m.querySelector('#d').value;const name=tr?(name0||'Transferência'):name0;
 if(!tr&&!name){alert2(m,'Digite um nome.');return false}if(isPreM&&t==='Saída'&&!m.querySelector('#k').value){alert2(m,'Escolha o cartão da fatura que está pagando.');return false}if(v==null){alert2(m,'Digite o valor.');return false}
 const pd=m.querySelector('#pdt').classList.contains('on');
@@ -56,7 +67,7 @@ const applyDef=()=>{if(!isNew)return;const t=m.querySelector('#t').value;if(t===
 m.querySelector('#pay').addEventListener('click',()=>{st.pt=true});m.querySelector('#pdt').addEventListener('click',()=>{st.dt=true});
 m.querySelector('#t').onchange=()=>{if(m.querySelector('#t').value==='Transferência'&&isNew)m.querySelector('#pdt').classList.add('on');applyDef();sync()};sync();m.querySelector('#c').addEventListener('change',()=>{const tt=m.querySelector('#t');if(/^Renda/.test(m.querySelector('#c').value)&&tt.value!=='Entrada'){tt.value='Entrada';tt.onchange()}});
 {let ted=false;const tw=m.querySelector('#tpw');const q=s=>m.querySelector(s);
-const tpr=()=>{if(!tw)return;const L=cfg.tpl||[];if(!L.length){tw.innerHTML='';return}tw.innerHTML=`<div class="hint" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:center"><span>${ted?'Modelos · toque no ✕ para excluir':'Modelos · toque para preencher'}</span><button type="button" data-te style="border:0;background:none;color:var(--ac);font-size:12px;font-weight:600;padding:2px 0">${ted?'Pronto':'Editar'}</button></div><div class="pmrow" style="margin-bottom:12px">${L.map(x=>ted?`<button type="button" data-tx="${esc(x.id)}" style="border-color:#A32D2D;color:#A32D2D">✕ ${esc(x.name)}</button>`:`<button type="button" data-tp="${esc(x.id)}">${esc(x.name)}${x.value!=null?' · '+money(x.value):''}</button>`).join('')}</div>`};
+const tpr=()=>{if(!tw)return;const L=cfg.tpl||[];if(!L.length){tw.innerHTML='';return}tw.innerHTML=`<div class="hint" style="margin:0 0 4px;display:flex;justify-content:space-between;align-items:center"><span>${ted?'Modelos · toque no ✕ para excluir':'Modelos · toque para preencher'}</span><button type="button" data-te style="border:0;background:none;color:var(--ac);font-size:12px;font-weight:600;padding:2px 0">${ted?'Pronto':'Editar'}</button></div><div class="pmrow" style="margin-bottom:12px">${L.map(x=>ted?`<button type="button" data-tx="${esc(x.id)}" style="border-color:var(--neg);color:var(--neg)">✕ ${esc(x.name)}</button>`:`<button type="button" data-tp="${esc(x.id)}">${esc(x.name)}${x.value!=null?' · '+money(x.value):''}</button>`).join('')}</div>`};
 tpr();
 if(tw)tw.addEventListener('click',async ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.te!=null){ted=!ted;tpr();return}
 if(b.dataset.tx){const id=b.dataset.tx;await saveCfgPatch(c=>{c.tpl=(c.tpl||[]).filter(z=>z.id!==id)});if(!(cfg.tpl||[]).length)ted=false;tpr();return}
@@ -75,7 +86,7 @@ async function saveGoals(g){const c=JSON.parse(JSON.stringify(cfg));c.goals=g;cf
 const goalEs=g=>entries.filter(e=>e.kind==='goal'&&(e.link===g.id||(!e.link&&e.name==='Meta: '+g.name)));
 const goalSaved=g=>Math.round((g.deps||[]).reduce((a,d)=>a+(d.v||0),0)*100)/100;
 function goalSync(g){if(!g.deps){g.deps=goalEs(g).map(e=>({id:e.id,v:e.value||0,m:e.month,d:e.date,c:e.cat,t:e.ord||0}))}else if(loaded.e){g.deps=g.deps.filter(d=>entries.some(e=>e.id===d.id)||Date.now()-(d.t||0)<20000)}g.saved=goalSaved(g)}
-async function goalDeposit(g,amt){const mk=KEYS[cur];const td=new Date().toISOString().slice(0,10);const cats=cfg.categories||[];const cat=cats.includes('Despesas Extras')?'Despesas Extras':cats[0];const id=uid();const date=td.slice(0,7)===mk?td:mk+'-01';const t=Date.now();
+async function goalDeposit(g,amt){const mk=KEYS[cur];const td=todayIso();const cats=cfg.categories||[];const cat=cats.includes('Despesas Extras')?'Despesas Extras':cats[0];const id=uid();const date=td.slice(0,7)===mk?td:mk+'-01';const t=Date.now();
 (g.deps=g.deps||[]).push({id,v:amt,m:mk,d:date,c:cat,t});g.saved=goalSaved(g);
 await save('entries/'+id,{month:mk,date,name:'Meta: '+g.name,type:'Saída',cat,card:'',value:amt,paid:true,ord:t,link:g.id,kind:'goal'})}
 async function goalWithdraw(g,amt){let rest=amt;const used=[];const ds=(g.deps||[]).slice().sort((a,b)=>(b.d||'').localeCompare(a.d||'')||(b.t||0)-(a.t||0));
@@ -89,7 +100,7 @@ const gtag=g=>{const a=accOf(g.acc);if(!a&&!g.kind)return'';const bg=a?a.color:'
 const accSel=(id,v)=>`<select data-gs="${id}" data-f="acc"><option value="">Sem conta</option>${accsOf().map(a=>`<option value="${esc(a.id)}" ${a.id===v?'selected':''}>${esc(a.name)}</option>`).join('')}</select>`;
 const kindSel=(id,v)=>`<select data-gs="${id}" data-f="kind">${KINDS.map(k=>`<option ${k===v?'selected':''}>${k}</option>`).join('')}</select>`;
 const paint=()=>{const gs=cfg.goals||[];body.innerHTML=(gs.length?gs.map(g=>{goalSync(g);const pct=g.target>0?Math.min(100,Math.round(g.saved/g.target*100)):0;const done=g.target>0&&g.saved>=g.target;const col=done?'#4E8A14':mix('#378ADD','#4E8A14',pct/100);const C=2*Math.PI*22;
-return `<div class="goal ${done?'done':''}"><div class="grow"><div class="gring"><svg width="52" height="52" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="var(--bd)" stroke-width="6"/><circle cx="27" cy="27" r="22" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(pct/100*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 27 27)"/></svg><span>${done?'✓':pct+'%'}</span></div><div class="gbody"><div class="gtop"><b>${esc(g.name)}</b><span>${done?'Meta atingida':money(g.saved)+' de '+money(g.target)+' · faltam '+money(g.target-g.saved)}</span></div>${gtag(g)}<div class="gact"><input id="ga-${g.id}" placeholder="Valor" inputmode="decimal"><button class="gp" data-g="add" data-id="${g.id}">Guardar</button><button data-g="sub" data-id="${g.id}">Retirar</button><button data-g="more" data-id="${g.id}" aria-label="Mais">⋯</button></div>${fb[g.id]?`<div class="gfb">${esc(fb[g.id])}</div>`:''}</div></div>${opn===g.id?`<div class="gmore">${accSel(g.id,g.acc||'')}${kindSel(g.id,g.kind||'Conta')}<button data-g="del" data-id="${g.id}" style="color:#A32D2D">${conf===g.id?'Confirmar exclusão':'Excluir meta'}</button></div>`:''}</div>`}).join(''):'<p class="hint">Nenhuma meta ainda. Crie a primeira abaixo.</p>')+`<div class="hint" style="margin-top:12px">Nova meta</div><div class="gnew"><input id="gn" placeholder="Nome, por exemplo Viagem"><input id="gt" placeholder="Valor da meta" inputmode="decimal" style="max-width:130px"></div><div class="gnew" style="margin-top:6px">${accSel('new','')}${kindSel('new','Conta')}</div><div class="gnew" style="margin-top:6px"><button class="btn pri" data-g="new" style="flex:1">Criar meta</button><button class="btn" data-g="accs" style="flex:1">Gerenciar contas</button></div><p class="hint">Ao guardar, o valor entra como saída no mês aberto. Ao retirar ou excluir, o dinheiro volta para o Restante e some dos lançamentos.</p>`};
+return `<div class="goal ${done?'done':''}"><div class="grow"><div class="gring"><svg width="52" height="52" viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="none" stroke="var(--bd)" stroke-width="6"/><circle cx="27" cy="27" r="22" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(pct/100*C).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 27 27)"/></svg><span>${done?'✓':pct+'%'}</span></div><div class="gbody"><div class="gtop"><b>${esc(g.name)}</b><span>${done?'Meta atingida':money(g.saved)+' de '+money(g.target)+' · faltam '+money(g.target-g.saved)}</span></div>${gtag(g)}<div class="gact"><input id="ga-${g.id}" placeholder="Valor" inputmode="decimal"><button class="gp" data-g="add" data-id="${g.id}">Guardar</button><button data-g="sub" data-id="${g.id}">Retirar</button><button data-g="more" data-id="${g.id}" aria-label="Mais">⋯</button></div>${fb[g.id]?`<div class="gfb">${esc(fb[g.id])}</div>`:''}</div></div>${opn===g.id?`<div class="gmore">${accSel(g.id,g.acc||'')}${kindSel(g.id,g.kind||'Conta')}<button data-g="del" data-id="${g.id}" style="color:var(--neg)">${conf===g.id?'Confirmar exclusão':'Excluir meta'}</button></div>`:''}</div>`}).join(''):'<p class="hint">Nenhuma meta ainda. Crie a primeira abaixo.</p>')+`<div class="hint" style="margin-top:12px">Nova meta</div><div class="gnew"><input id="gn" placeholder="Nome, por exemplo Viagem"><input id="gt" placeholder="Valor da meta" inputmode="decimal" style="max-width:130px"></div><div class="gnew" style="margin-top:6px">${accSel('new','')}${kindSel('new','Conta')}</div><div class="gnew" style="margin-top:6px"><button class="btn pri" data-g="new" style="flex:1">Criar meta</button><button class="btn" data-g="accs" style="flex:1">Gerenciar contas</button></div><p class="hint">Ao guardar, o valor entra como saída no mês aberto. Ao retirar ou excluir, o dinheiro volta para o Restante e some dos lançamentos.</p>`};
 paint();
 body.addEventListener('change',async e=>{const t=e.target;if(!t.dataset.gs||t.dataset.gs==='new')return;const gs=JSON.parse(JSON.stringify(cfg.goals||[]));const g=gs.find(x=>x.id===t.dataset.gs);if(!g)return;g[t.dataset.f]=t.value;await saveGoals(gs);paint()});
 body.addEventListener('click',async e=>{const t=e.target.closest('button');if(!t||!t.dataset.g)return;const gs=JSON.parse(JSON.stringify(cfg.goals||[]));const id=t.dataset.id;const g=gs.find(x=>x.id===id);
@@ -101,12 +112,12 @@ goalSync(g);
 if(t.dataset.g==='add'){await goalDeposit(g,v);fb[id]='Guardado '+money(v)+'. Saiu do Restante de '+MLONG[ym(KEYS[cur])[1]-1]+'.'}
 else{const before=goalSaved(g);if(before<=0){fb[id]='Não há nada guardado para retirar.';paint();return}const take=Math.min(v,before);const used=await goalWithdraw(g,take);const ms=[...new Set(used)].map(k=>MLONG[ym(k)[1]-1]);fb[id]=money(take)+' voltaram para o Restante'+(ms.length?' de '+ms.join(', '):'')+'.'}
 await saveGoals(gs)}
-else if(t.dataset.g==='del'){if(conf!==id){conf=id;paint();return}conf=null;opn=null;const ids=new Set([...(g.deps||[]).map(d=>d.id),...goalEs(g).map(e=>e.id)]);const pr=saveGoals(gs.filter(x=>x.id!==id));paint();await pr;for(const x of ids)await del('entries/'+x)}
+else if(t.dataset.g==='del'){if(conf!==id){conf=id;paint();return}conf=null;opn=null;const ids=new Set([...(g.deps||[]).map(d=>d.id),...goalEs(g).map(e=>e.id)]);const pr=saveGoals(gs.filter(x=>x.id!==id));paint();await pr;await saveMany([...ids].map(x=>['entries/'+x,undefined]))}
 paint()})})}
 function copyMonth(){const mk=KEYS[cur];const[y,mo]=ym(mk);const t=y*12+mo;const nk=Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0');const[ny,nm]=ym(nk);
 modal(`<h3>Copiar ${MLONG[mo-1]} para ${MLONG[nm-1]}</h3><p class="hint" style="font-size:13px">Copia os valores das linhas fixas de ${MLONG[mo-1]} para ${MLONG[nm-1]}, como energia e internet com o valor que você ajustou. Valores que você já ajustou em ${MLONG[nm-1]} serão trocados. As parcelas de ${MLONG[nm-1]} já aparecem sozinhas.</p>`,async()=>{
 const c=JSON.parse(JSON.stringify(cfg));const r=Object.assign({from:KEYS[0],to:KEYS[KEYS.length-1]},c.range||{});if(KEYS.indexOf(nk)<0){c.range={from:r.from,to:nk};await save('config/main',c)}
-for(let i=0;i<cfg.model.length;i++){const o=ovr[mk+'-'+i];if(!o||o.value==null)continue;const n={value:o.value};await save('ovr/'+nk+'-'+i,n)}
+await saveMany(cfg.model.map((x,i)=>[i,ovr[mk+'-'+i]]).filter(([i,o])=>o&&o.value!=null).map(([i,o])=>['ovr/'+nk+'-'+i,{value:o.value}]));
 curKey=nk;if(KEYS.indexOf(nk)>=0){cur=KEYS.indexOf(nk);rr()}},m=>{m.querySelector('#ms').textContent='Copiar'})}
 
 function backupObj(){return{app:'minhas-financas',v:1,at:new Date().toISOString(),cfg:JSON.parse(JSON.stringify(cfg)),purchases:purchases.map(p=>({...p})),entries:entries.map(e=>({...e})),ovr:JSON.parse(JSON.stringify(ovr))}}
@@ -119,11 +130,11 @@ const bad=k=>/^(__proto__|constructor|prototype)$/.test(k);
 for(const [col,list] of [['purchases',b.purchases],['entries',b.entries]]){if(list===undefined)continue;if(!Array.isArray(list))return col+' inválido';const seen=new Set();for(const x of list){if(!isO(x)||typeof x.id!=='string'||!x.id||x.id.includes('/')||bad(x.id))return col+': item sem identificação válida';if(seen.has(x.id))return col+': identificação repetida';seen.add(x.id);if(typeof x.name!=='string')return col+': item sem nome';if(col==='purchases'&&(typeof x.total!=='number'||!isFinite(x.total)))return 'compra "'+x.name+'" com valor inválido';if(col==='entries'&&(x.value!=null&&(typeof x.value!=='number'||!isFinite(x.value))||x.date!==undefined&&!isD(x.date)))return 'lançamento "'+x.name+'" inválido'}}
 if(b.ovr!==undefined){if(!isO(b.ovr))return 'ajustes inválidos';for(const k of Object.keys(b.ovr))if(bad(k)||!isO(b.ovr[k]))return 'ajuste "'+k+'" inválido'}return null}
 async function restoreBackup(b,onP){if(!b||b.app!=='minhas-financas'||!b.cfg)throw new Error('x');
-const ops=[];const plan=(col,list,cur0)=>{const ids=new Set(list.map(x=>x.id));for(const x of cur0)if(!ids.has(x.id))ops.push(()=>del(col+'/'+x.id));for(const x of list){const d={...x};delete d.id;ops.push(()=>save(col+'/'+x.id,d))}};
-plan('purchases',b.purchases||[],purchases.slice());plan('entries',b.entries||[],entries.slice());const ok=new Set(Object.keys(b.ovr||{}));for(const k of Object.keys(ovr))if(!ok.has(k))ops.push(()=>del('ovr/'+k));for(const k of ok)ops.push(()=>save('ovr/'+k,b.ovr[k]));
-const tot=ops.length+1;let dn=0;const tick=()=>{dn++;if(onP)try{onP(dn,tot)}catch(e){}};
-await save('config/main',b.cfg);tick();
-let n=0;const run=async()=>{while(n<ops.length){const f=ops[n++];await f();tick()}};await Promise.all([run(),run(),run(),run()])}
+/* só envia o que é diferente do que já está salvo; tudo em poucos pedidos (antes era um pedido por registro) */
+const L=[['config/main',b.cfg]];let same=0;const put=(p,d)=>{if(shadow[p]!==undefined&&sk(shadow[p])===sk(d))same++;else L.push([p,d])};
+const plan=(col,list,cur0)=>{const ids=new Set(list.map(x=>x.id));for(const x of cur0)if(!ids.has(x.id))L.push([col+'/'+x.id,undefined]);for(const x of list){const d={...x};delete d.id;put(col+'/'+x.id,d)}};
+plan('purchases',b.purchases||[],purchases);plan('entries',b.entries||[],entries);const O=b.ovr||{};for(const k of Object.keys(ovr))if(!(k in O))L.push(['ovr/'+k,undefined]);for(const k of Object.keys(O))put('ovr/'+k,O[k]);
+await saveMany(L,(n,m)=>{if(onP)onP(n+same,m+same)})}
 
 const TRS=`
 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
@@ -141,8 +152,7 @@ async function delMonth(k){
 uHold++;try{await delMonth2(k)}finally{uHold--;uFlush()}}
 async function delMonth2(k){
 const cb=T(cfg);uLabel={lb:'Mês excluído',n:MLONG[ym(k)[1]-1]+' '+ym(k)[0]};
-const es=entries.filter(x=>x.month===k);for(const e of es)await del('entries/'+e.id);
-for(const key of Object.keys(ovr)){if(key.startsWith(k+'-'))await del('ovr/'+key)}
+const es=entries.filter(x=>x.month===k);await saveMany(es.map(e=>['entries/'+e.id,undefined]).concat(Object.keys(ovr).filter(x=>x.startsWith(k+'-')).map(x=>['ovr/'+x,undefined])));
 const first=KEYS[0],last=KEYS[KEYS.length-1];
 await saveCfgPatch(c=>{c.hidden=(c.hidden||[]).filter(x=>x!==k);c.shown=(c.shown||[]).filter(x=>x!==k);if(KEYS.length>1){const r=Object.assign({from:first,to:last},c.range||{});if(k===first)c.range={from:KEYS[1],to:r.to};else if(k===last)c.range={from:r.from,to:KEYS[KEYS.length-2]}}});
 buildKeys();if(!KEYS.includes(curKey)){cur=Math.min(Math.max(0,cur),KEYS.length-1);curKey=KEYS[cur]}else cur=KEYS.indexOf(curKey);

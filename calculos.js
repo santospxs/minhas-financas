@@ -42,7 +42,7 @@ cards.forEach(c=>{c.aPagar=Math.max(0,c.fatura-c.pagoAntes);
 const fp=model.some(r=>r.card===c.name&&r.paid);
 c.livre=c.limit==null?null:c.limit-(c.saldo-(fp?c.fatura:c.pagoAntes));
 c.usado=c.limit==null?0:c.limit-c.livre});
-const free=mine.map(e=>({kind:'free',id:e.id,name:e.name,type:e.type,cat:e.cat,card:e.card||'',date:e.date,value:e.value,paid:!!e.paid,linked:e.link,pay:e.pay,why:e.why||'',tr:e.kind==='transfer'?{from:nb(e.from),to:nb(e.to)}:null,late:e.late||null,omk:mk,pre:isPre(e)?{card:e.card,f:preFor(e)}:null})).sort((a,b)=>(entries.find(x=>x.id===a.id).ord||0)-(entries.find(x=>x.id===b.id).ord||0));
+const ordOf=new Map(mine.map(e=>[e.id,e.ord||0]));const free=mine.map(e=>({kind:'free',id:e.id,name:e.name,type:e.type,cat:e.cat,card:e.card||'',date:e.date,value:e.value,paid:!!e.paid,linked:e.link,pay:e.pay,why:e.why||'',tr:e.kind==='transfer'?{from:nb(e.from),to:nb(e.to)}:null,late:e.late||null,omk:mk,pre:isPre(e)?{card:e.card,f:preFor(e)}:null})).sort((a,b)=>ordOf.get(a.id)-ordOf.get(b.id));
 const all=model.concat(free);
 let ent=0,sai=0,fe=0,fs=0;const by={};const acc={...(pm0?pm0.acc:{})};const addA=(id,v)=>{acc[id]=Math.round(((acc[id]||0)+v)*100)/100};
 const late=[];(pm0?pm0.lo:[]).forEach(x=>{const L=x.o.late;if(L.paidAt&&L.paidAt<mk)return;const k=diff(x.omk,mk);const dd=String(Math.min(+(x.o.date||'').slice(8,10)||1,dim)).padStart(2,'0');late.push({kind:'late',id:'late~'+x.o.id+'~'+mk,oid:x.o.id,okind:x.o.kind,oidx:x.o.kind==='model'?x.o.idx:-1,omk:x.omk,k,name:x.o.name,type:'Saída',cat:x.o.cat,card:x.o.card||'',date:mk+'-'+dd,value:lateAmt(x.o.value||0,L,x.omk,k),base:x.o.value||0,ov:!!(L.ov&&L.ov[mk]!=null),paid:L.paidAt===mk,pay:L.pay||null,late:L})});

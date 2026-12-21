@@ -12,13 +12,14 @@ const CAT_COL={'Renda Recorrente':'#639922','Renda Extra':'#378ADD','Despesas Re
 let filt='',reordL=false,reordB=false,reordC=false,theme={mode:'auto',ac:'#3B6D11'};let db=null,cfg=null,purchases=[],entries=[],ovr={},cur=0,panel=0,loaded={c:false,p:false,e:false,o:false},menuOpen=null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let hideV=false;try{hideV=localStorage.getItem('hv')==='1'}catch(e){}
-const money=v=>(v==null||isNaN(v))?'—':hideV?'R$ ••••':new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Math.round(v*100)/100);
+const BRL=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
+const money=v=>(v==null||isNaN(v))?'—':hideV?'R$ ••••':BRL.format(Math.round(v*100)/100);
 const num=s=>{s=String(s==null?'':s).trim();if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isNaN(v)?null:v};
 const ym=k=>k.split('-').map(Number);
 const diff=(a,b)=>{const[x,y]=ym(a),[p,q]=ym(b);return(p-x)*12+q-y};
 const sd=iso=>{if(!iso)return'';const[y,m,d]=iso.split('-').map(Number);return d+' '+MN[m-1]};
-const T=o=>o==null?o:JSON.parse(JSON.stringify(o));let showHid=false,firstLoadDone=false,accOpen=false,accSel=null,vencOpen=false,pieV='all',pieG='item',pieSel=null,mmYear=null,flOpen=false,flPan=false,flMore=false,bfOpen=false,bfPan=false,bf={q:'',sit:'',tipo:''},fl={q:'',acc:'',tipo:'',forma:'',cat:'',card:'',sit:''},toastT=0;
-const realMk=()=>new Date().toISOString().slice(0,7);
+const T=o=>o==null?o:JSON.parse(JSON.stringify(o));let trHold=0;let showHid=false,firstLoadDone=false,accOpen=false,accSel=null,vencOpen=false,pieV='all',pieG='item',pieSel=null,mmYear=null,flOpen=false,flPan=false,flMore=false,bfOpen=false,bfPan=false,bf={q:'',sit:'',tipo:''},fl={q:'',acc:'',tipo:'',forma:'',cat:'',card:'',sit:''},toastT=0;
+const realMk=()=>todayIso().slice(0,7);
 const isHid=k=>{const c=cfg||{};return (c.hidden||[]).includes(k)||(!!c.autoHide&&k<realMk()&&!(c.shown||[]).includes(k))};
 const visIdx=()=>KEYS.map((k,i)=>i).filter(i=>!isHid(KEYS[i])||i===cur);
 const EYE='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';

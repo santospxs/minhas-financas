@@ -57,7 +57,7 @@ if(r.tr)return `<div class="row ${r.paid?'paid':''} ${reordL?'rd':''}" data-grp=
 <span class="d dtc" data-a="cal" data-id="${esc(d)}" title="Ver vencimentos do mês">${esc(sd(d))}</span><span class="val">${r.value==null?'—':money(r.value)}</span></div>`;
 return `<div class="row ${r.paid?'paid':''} ${isLate?'late':''} ${reordL?'rd':''}" data-grp="${r.kind}" data-id="${esc(r.id)}">${hd}${chk}${icRow(r)}
 <div class="nm" data-a="edit" data-k="${r.kind}" data-id="${esc(r.id)}"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)}</div>${why}<div class="meta"><span class="chip ccat ${inn?'in':'out'}">${esc(r.cat)}</span>${chipTag(r.card)}${preF}${payTag(r.pay)}${r.kind==='free'?tagsOfId(r.id).map(n=>tagChip(n)).join(''):''}${preTags}${L?(L.paidAt?`<span class="chip lpd">Paga em ${esc(MNo(L.paidAt))}</span>`:(r.paid?'':'<span class="chip lat">Em atraso</span>')):''}</div></div>
-<span class="d dtc" data-a="cal" data-id="${esc(d)}" title="Ver vencimentos do mês">${esc(sd(d))}</span><span class="val ${inn?'in':''}">${was}${inn&&r.value>=0?'+ ':''}${r.value==null?'—':money(r.value)}</span></div>`};
+<span class="d dtc" data-a="cal" data-id="${esc(d)}" title="Ver vencimentos do mês">${esc(sd(d))}</span><span class="val ${inn?'in':''}">${was}${inn&&r.value!=null&&r.value>=0?'+ ':''}${r.value==null?'—':money(r.value)}</span></div>`};
 const lrow=r=>{const sub=r.ov?'valor corrigido':'+ '+money(r.value-lateAmt(r.base,r.late,r.omk,r.k-1))+' de '+(r.k===1?'multa, ':'')+'juros e encargos';
 return `<div class="row lrow ${r.paid?'paid':'late'} ${reordL?'rd':''}" data-grp="late" data-id="${esc(r.id)}">${reordL?'<span></span>':''}<button class="chk ${r.paid?'on':''}" data-a="tog" data-k="late" data-id="${esc(r.id)}" aria-label="Marcar atrasada como paga">${r.paid?'✓':''}</button>${icLate(r)}
 <div class="nm" data-a="edit" data-k="late" data-id="${esc(r.id)}"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(r.name)} · atrasado de ${esc(MNo(r.omk))}</div><div class="meta"><span class="chip out">${esc(sub)}</span>${chipTag(r.card)}${payTag(r.pay)}</div></div>
@@ -92,9 +92,10 @@ return `<div class="prow ${ip?'paid':''} ${reordB?'rd':''}" data-grp="buy" data-
 ${p.n===0?`<div class="pinfo"><span>${pinfo}</span></div>`:`<div class="pinfo"><span>${pinfo}</span><span>Falta pagar <b>${money(sal)}</b></span></div>${p.n>1?`<div class="bar" style="height:6px;margin:5px 0 0"><i style="width:${pg}%;background:${rg(pg)}"></i></div>`:''}`}</div>
 <div class="mw"><button class="ib" style="width:30px;height:30px;border-radius:10px" data-a="menu" data-id="${esc(p.id)}" aria-label="Mais opções">⋯</button>
 ${mo?`<div class="menu">${(p.parcel!=null&&p.n>1&&p.total!=null&&Math.abs(p.parcel*p.n-p.total)>0.005)?`<div class="hint" style="padding:6px 10px;margin:0">Aviso: as ${p.n} parcelas somam ${money(p.parcel*p.n)}, e o total informado é ${money(p.total)}. O app usa a parcela digitada.</div>`:''}${pend?`<button data-a="enter" data-id="${esc(p.id)}">Marcar como já entrou no cartão</button>`:byF?(byC?'<div class="hint" style="padding:6px 10px;margin:0">Coberta pelo pagamento antecipado do cartão.</div><button data-a="payone" data-id="'+esc(p.id)+'">Pagar esta parcela mesmo assim…</button>':'<div class="hint" style="padding:6px 10px;margin:0">Paga pela fatura do cartão. Desmarque a fatura em Lançamentos para mudar.</div>'):x.paid?`<button data-a="undo" data-id="${esc(p.id)}">Desfazer pagamento</button>`:`<button data-a="payone" data-id="${esc(p.id)}">Pagar a parcela do mês (${money(x.value)})</button><button data-a="paydisc" data-id="${esc(p.id)}">Pagar com desconto…</button>${p.n===0?'':`<button data-a="payoff" data-id="${esc(p.id)}">Quitar tudo que falta (${money(x.saldo)})</button>`}`}${!pend&&!x.paid&&!byF?`<button data-a="unenter" data-id="${esc(p.id)}">Ainda não entrou no cartão</button>`:''}<button data-a="editbuy" data-id="${esc(p.id)}">Editar compra</button><button data-a="delbuy" data-id="${esc(p.id)}">Excluir compra</button></div>`:''}</div></div>`}).join(''):'<div class="hint">Nenhuma parcela neste mês.</div>'}</div>`;
-const act=document.activeElement;
+const act=document.activeElement,aid=act&&(act.id==='flq'||act.id==='bfq')?act.id:'',apos=aid?act.selectionStart:0;const hsc=['.cchips','.ccar'].map(s=>{const e=app.querySelector(s);return[s,e?e.scrollLeft:0]});
 app.innerHTML=`<div class="col ${panel===0?'on':''}">${left}</div><div class="col ${panel===1?'on':''}">${mid}</div><div class="col ${panel===2?'on':''}">${right}</div>`;
 document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',+b.dataset.p===panel));mobilePost();
+hsc.forEach(([s,x])=>{if(x){const e=app.querySelector(s);if(e)e.scrollLeft=x}});if(aid){const e=document.getElementById(aid);if(e&&document.activeElement!==e){e.focus({preventScroll:true});try{e.setSelectionRange(apos,apos)}catch(x){}}}
 renderTop();
 }
 let rq=0;function rr(){cancelAnimationFrame(rq);rq=requestAnimationFrame(render)}
@@ -119,3 +120,11 @@ if(!force&&a.ch.some(c=>{const cu=curOf(c.p);return !(cu===undefined&&c.after===
 noU++;try{for(const c of a.ch.slice().reverse()){if(c.p==='config/main'){cfg=c.before?T(c.before):cfg;await rawSave(c.p,c.before)}else if(c.before===undefined)await rawDel(c.p);else await rawSave(c.p,c.before)}}finally{noU--}
 UH=UH.filter(x=>x.id!==id);uPersist();try{buildKeys();bump();rr()}catch(e){}return'ok'}
 const save=(p,d)=>{rec(p,d);if(typeof bkCnt==='function')bkCnt(p,d);return rawSave(p,d)};const del=p=>{try{trashAdd(p)}catch(e){}rec(p,undefined);if(typeof bkCnt==='function')bkCnt(p,undefined);return rawDel(p)};
+/* grava/exclui vários documentos de uma vez. list=[[caminho, dados | undefined para excluir], …] */
+async function saveMany(list,onP){if(!list.length)return;const L=list.slice();
+const ci=L.findIndex(x=>x[0]==='config/main');if(ci>=0)cfg=T(L[ci][1]);const tr=cfg&&cfg.trash;
+trHold++;try{L.forEach(([p,d])=>{if(d===undefined)try{trashAdd(p)}catch(e){}rec(p,d);if(typeof bkCnt==='function')bkCnt(p,d)})}finally{trHold--}
+if(cfg&&cfg.trash!==tr){const c=['config/main',T(cfg)];if(ci>=0)L[ci]=c;else L.push(c)}
+if(db.batch)return db.batch(L.map(([p,d])=>d===undefined?{path:p,del:true}:{path:p,data:d}),onP);
+const S=L.filter(x=>x[1]!==undefined),D=L.filter(x=>x[1]===undefined);let dn=0;
+for(const G of [S,D]){let n=0;const run=async()=>{while(n<G.length){const [p,d]=G[n++];if(d===undefined)await rawDel(p);else await rawSave(p,d);dn++;if(onP)try{onP(dn,L.length)}catch(e){}}};await Promise.all([run(),run(),run(),run()])}}

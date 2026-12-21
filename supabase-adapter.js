@@ -20,7 +20,8 @@ var sb=null,uid=null,cache=new Map(),listeners=[],ready=null,chan=null,own=new M
 function mark(path,json){var a=own.get(path)||[];a.push(json);if(a.length>20)a.shift();own.set(path,a)}
 function isEcho(path,data){var a=own.get(path);if(!a)return false;var j=JSON.stringify(data),i=a.indexOf(j);if(i<0)return false;a.splice(i,1);return true}
 
-function notify(){listeners.forEach(function(l){l()})}
+/* só avisa quem depende do que mudou (paths); sem paths, avisa todos */
+function notify(paths){listeners.slice().forEach(function(l){if(!paths||paths.some(function(p){return l.pre?p.indexOf(l.pre)===0:p===l.key}))l.fn()})}
 function snapDoc(path){var has=cache.has(path);return{exists:has,id:path.split('/').pop(),data:function(){return has?JSON.parse(JSON.stringify(cache.get(path))):undefined}}}
 function snapCol(col){var pre=col+'/',docs=[];cache.forEach(function(v,k){if(k.indexOf(pre)===0&&k.indexOf('/',pre.length)<0){docs.push({id:k.slice(pre.length),exists:true,data:function(){return JSON.parse(JSON.stringify(v))}})}});docs.sort(function(a,b){return a.id<b.id?-1:a.id>b.id?1:0});return{docs:docs,size:docs.length,empty:!docs.length}}
 
@@ -41,7 +42,7 @@ function subscribe(){
     if(p.eventType==='DELETE'){var o=p.old||{};if(!o.path||(o.user_id&&o.user_id!==uid))return;if(isEcho(o.path,'__del__'))return;cache.delete(o.path)}
     else if(p.new&&p.new.path){if(isEcho(p.new.path,p.new.data))return;cache.set(p.new.path,p.new.data)}
     else return;
-    notify();remoteNote();
+    notify([(p.new&&p.new.path)||(p.old&&p.old.path)]);remoteNote();
   }).subscribe(function(st){
     if(st==='SUBSCRIBED'){resync('canal')}
     else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'||st==='CLOSED'){/* a reconexão traz SUBSCRIBED de novo; ao voltar ao app ou à internet ressincronizamos */}
@@ -94,7 +95,7 @@ function loginUI(){
     '<h2 style="margin:0 0 4px;font-size:20px">Minhas Finanças</h2><div style="font-size:13px;opacity:.7;margin-bottom:14px">Entre com a sua conta</div>'+
     '<label style="display:block;font-size:12px;margin:8px 0 4px">E-mail</label><input id="fz-e" type="email" autocomplete="username" required style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid rgba(128,128,128,.4);font-size:15px;background:transparent;color:inherit">'+
     '<label style="display:block;font-size:12px;margin:10px 0 4px">Senha</label><input id="fz-p" type="password" autocomplete="current-password" required style="width:100%;box-sizing:border-box;padding:11px;border-radius:10px;border:1px solid rgba(128,128,128,.4);font-size:15px;background:transparent;color:inherit">'+
-    '<div id="fz-m" style="min-height:18px;font-size:12.5px;color:#A32D2D;margin:8px 0"></div>'+
+    '<div id="fz-m" style="min-height:18px;font-size:12.5px;color:var(--neg,#A32D2D);margin:8px 0"></div>'+
     '<button id="fz-b" type="submit" style="width:100%;padding:12px;border:0;border-radius:12px;font-size:15px;font-weight:600;background:#3B6D11;color:#fff;cursor:pointer">Entrar</button></form>';
     document.body.appendChild(o);
     var f=o.querySelector('form'),m=o.querySelector('#fz-m'),b=o.querySelector('#fz-b');
@@ -118,26 +119,44 @@ async function init(){
 }
 
 var db={
+  /* várias gravações de uma vez: ops=[{path,data}|{path,del:true}]. Um pedido grava até 500 documentos (ou todos, ou nenhum);
+     as exclusões vão por último, para nada sumir se a gravação falhar. */
+  batch:async function(ops,onP){
+    var m=new Map();ops.forEach(function(o){m.delete(o.path);m.set(o.path,o)});
+    var L=Array.from(m.values()),prev=new Map(),done=new Set(),paths=L.map(function(o){return o.path});
+    L.forEach(function(o){prev.set(o.path,{had:cache.has(o.path),v:cache.get(o.path)});
+      if(o.del){cache.delete(o.path);mark(o.path,'"__del__"')}else{o.clean=JSON.parse(JSON.stringify(o.data===undefined?null:o.data));cache.set(o.path,o.clean);mark(o.path,JSON.stringify(o.clean))}});
+    notify(paths);
+    var now=new Date().toISOString(),sets=L.filter(function(o){return !o.del}),dels=L.filter(function(o){return o.del}),i,c,r;
+    var fin=function(c){c.forEach(function(o){done.add(o.path)});if(onP)try{onP(done.size,L.length)}catch(e){}};
+    inflight++;
+    try{
+      for(i=0;i<sets.length;i+=500){c=sets.slice(i,i+500);r=await sb.from(TABLE).upsert(c.map(function(o){return{user_id:uid,path:o.path,data:o.clean,updated_at:now}}),{onConflict:'user_id,path'});if(r.error)throw r.error;fin(c)}
+      for(i=0;i<dels.length;i+=100){c=dels.slice(i,i+100);r=await sb.from(TABLE).delete().eq('user_id',uid).in('path',c.map(function(o){return o.path}));if(r.error)throw r.error;fin(c)}
+    }catch(e){
+      var back=[];prev.forEach(function(p,k){if(done.has(k))return;back.push(k);if(p.had)cache.set(k,p.v);else cache.delete(k)});notify(back);throw e
+    }finally{inflight--}
+  },
   doc:function(path){return{
     set:async function(data){
       var clean=JSON.parse(JSON.stringify(data===undefined?null:data)),prev=cache.get(path),had=cache.has(path);
-      cache.set(path,clean);mark(path,JSON.stringify(clean));notify();
+      cache.set(path,clean);mark(path,JSON.stringify(clean));notify([path]);
       inflight++;var r;
       try{r=await sb.from(TABLE).upsert({user_id:uid,path:path,data:clean,updated_at:new Date().toISOString()},{onConflict:'user_id,path'})}
       catch(e){r={error:e}}finally{inflight--}
-      if(r.error){if(had)cache.set(path,prev);else cache.delete(path);notify();throw r.error}
+      if(r.error){if(had)cache.set(path,prev);else cache.delete(path);notify([path]);throw r.error}
     },
     delete:async function(){
-      var prev=cache.get(path),had=cache.has(path);cache.delete(path);mark(path,'"__del__"');notify();
+      var prev=cache.get(path),had=cache.has(path);cache.delete(path);mark(path,'"__del__"');notify([path]);
       inflight++;var r;
       try{r=await sb.from(TABLE).delete().eq('user_id',uid).eq('path',path)}
       catch(e){r={error:e}}finally{inflight--}
-      if(r.error){if(had)cache.set(path,prev);notify();throw r.error}
+      if(r.error){if(had)cache.set(path,prev);notify([path]);throw r.error}
     },
-    onSnapshot:function(cb){var fn=function(){cb(snapDoc(path))};listeners.push(fn);setTimeout(fn,0);return function(){listeners=listeners.filter(function(x){return x!==fn})}}
+    onSnapshot:function(cb){var fn=function(){cb(snapDoc(path))},l={key:path,fn:fn};listeners.push(l);setTimeout(fn,0);return function(){listeners=listeners.filter(function(x){return x!==l})}}
   }},
   collection:function(col){return{
-    onSnapshot:function(cb){var fn=function(){cb(snapCol(col))};listeners.push(fn);setTimeout(fn,0);return function(){listeners=listeners.filter(function(x){return x!==fn})}}
+    onSnapshot:function(cb){var fn=function(){cb(snapCol(col))},l={pre:col+'/',fn:fn};listeners.push(l);setTimeout(fn,0);return function(){listeners=listeners.filter(function(x){return x!==l})}}
   }}
 };
 

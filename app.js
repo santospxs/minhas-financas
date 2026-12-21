@@ -15,7 +15,7 @@ else if(a==='newentry')entryModal(null);
 else if(a==='early')entryModal(null,{name:'Pagamento antecipado',cat:'Despesas Extras',type:'Saída',paid:true,prepay:true});
 else if(a==='newbuy')buyModal(null);
 else if(a==='editbuy')buyModal(purchases.find(x=>x.id===id));
-else if(a==='delbuy'){const p=purchases.find(x=>x.id===id);if(p){for(const x of entries.filter(z=>z.link===id))await del('entries/'+x.id);await del('purchases/'+id)}}
+else if(a==='delbuy'){const p=purchases.find(x=>x.id===id);if(p)await saveMany(entries.filter(z=>z.link===id).map(x=>['entries/'+x.id,undefined]).concat([['purchases/'+id,undefined]]))}
 else if(a==='payone'){const _m=month(curKey),_it=_m.items.find(z=>z.p.id===id),_cd=_it&&_m.cards.find(c=>c.name===_it.p.card);if(_cd&&_cd.pagoAntes>0.005&&_cd.fatura-_it.value<_cd.pagoAntes-0.005){t.classList.remove('on');payCoveredModal(id,_cd)}else{t.classList.add('on');await pay(id,'prepaid')}}
 else if(a==='paydisc')payDiscModal(id)
 else if(a==='payoff')await pay(id,'payoff');
@@ -117,7 +117,7 @@ ${big.length||maiores.length?`<div class="hint" style="margin:10px 0 4px">Maiore
 <div class="btns"><button class="btn" id="rdx">Fechar</button></div>`;
 body.querySelector('#rdx').onclick=close;body.addEventListener('click',e=>{const t=e.target.closest('[data-n="rdgo"]');if(!t)return;close();setTimeout(()=>{const b=document.createElement('button');b.dataset.a=t.dataset.id;b.style.display='none';document.body.appendChild(b);b.click();b.remove()},60)})})}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-n]');if(!t)return;const n=t.dataset.n;if(n==='cardsel'){filt=t.dataset.id;rr()}else if(n==='cardall'){filt='';rr()}else if(n==='rdet'){rdetModal()}else if(n==='lf'){nrF=t.dataset.id;rr()}else if(n==='cs'){nrC=t.dataset.id;rr()}});
-document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(b){panel=+b.dataset.p;rr()}};
+document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(b){if(panel!==+b.dataset.p)window.scrollTo(0,0);panel=+b.dataset.p;rr()}};
 
 let drag=null;
 document.addEventListener('pointerdown',e=>{const h=e.target.closest('.hnd');if(!h)return;const row=h.closest('[data-grp]');if(!row)return;drag={grp:row.dataset.grp,row};row.classList.add('dragging');e.preventDefault()});
@@ -127,17 +127,18 @@ async function persistOrder(grp,ids){
 if(grp==='model'){const idx=ids.map(id=>+id.split('-').pop());if(idx.every((v,i)=>v===i))return;
 const perm={};idx.forEach((o,n)=>perm[o]=n);const c=JSON.parse(JSON.stringify(cfg));c.model=idx.map(i=>cfg.model[i]);
 const nm={};Object.keys(ovr).forEach(k=>{const p=k.split('-');const o=+p.pop();nm[p.join('-')+'-'+perm[o]]=ovr[k]});
-await save('config/main',c);for(const k of Object.keys(ovr)){if(!(k in nm))await del('ovr/'+k)}for(const k of Object.keys(nm))await save('ovr/'+k,nm[k])}
-else if(grp==='free'){for(let i=0;i<ids.length;i++){const e=entries.find(x=>x.id===ids[i]);if(e&&e.ord!==i+1){const n={...e,ord:i+1};delete n.id;await save('entries/'+e.id,n)}}}
+const L=[['config/main',c]];for(const k of Object.keys(ovr))if(!(k in nm))L.push(['ovr/'+k,undefined]);for(const k of Object.keys(nm))if(!ovr[k]||sk(ovr[k])!==sk(nm[k]))L.push(['ovr/'+k,nm[k]]);await saveMany(L)}
+else if(grp==='free')await saveMany(ordList('entries',entries,ids))
 else if(grp==='card'){const c=JSON.parse(JSON.stringify(cfg));c.cards=ids.map(n=>c.cards.find(x=>x.name===n)).filter(Boolean);await save('config/main',c)}
-else if(grp==='buy'){for(let i=0;i<ids.length;i++){const p=purchases.find(x=>x.id===ids[i]);if(p&&p.ord!==i+1){const n={...p,ord:i+1};delete n.id;await save('purchases/'+p.id,n)}}}}
+else if(grp==='buy')await saveMany(ordList('purchases',purchases,ids))}
+function ordList(col,arr,ids){const L=[];ids.forEach((id,i)=>{const e=arr.find(x=>x.id===id);if(e&&e.ord!==i+1){const n={...e,ord:i+1};delete n.id;L.push([col+'/'+id,n])}});return L}
 
 (async()=>{
 let t=null;const armT=()=>{t=setTimeout(()=>{if(!(loaded.c&&loaded.p&&loaded.e&&loaded.o))document.getElementById('app').innerHTML='<div class="empty" style="grid-column:1/-1">Não foi possível carregar os dados. Abra de novo daqui a pouco.</div>'},10000)};
 try{db=await claude.use('db')}catch(e){db=null}
 armT();
 if(!db){document.getElementById('app').innerHTML='<div class="empty" style="grid-column:1/-1">Entre na sua conta para ver seus dados.</div>';return}
-db.doc('config/main').onSnapshot(s=>{cfg=s.exists?T(s.data()):null;buildKeys();if(!curKey){const td=new Date().toISOString().slice(0,7);curKey=KEYS.includes(td)?td:KEYS[0]}cur=Math.max(0,KEYS.indexOf(curKey));if(isHid(KEYS[cur])&&!firstLoadDone){const v=KEYS.map((k,i)=>i).filter(i=>!isHid(KEYS[i]));if(v.length){const a=v.filter(i=>i>=cur);cur=a.length?a[0]:v[v.length-1];curKey=KEYS[cur]}}firstLoadDone=true;loaded.c=true;clearTimeout(t);rr()});
+db.doc('config/main').onSnapshot(s=>{cfg=s.exists?T(s.data()):null;buildKeys();if(!curKey){const td=todayIso().slice(0,7);curKey=KEYS.includes(td)?td:KEYS[0]}cur=Math.max(0,KEYS.indexOf(curKey));if(isHid(KEYS[cur])&&!firstLoadDone){const v=KEYS.map((k,i)=>i).filter(i=>!isHid(KEYS[i]));if(v.length){const a=v.filter(i=>i>=cur);cur=a.length?a[0]:v[v.length-1];curKey=KEYS[cur]}}firstLoadDone=true;loaded.c=true;clearTimeout(t);rr()});
 db.collection('purchases').onSnapshot(s=>{purchases=s.docs.map(d=>({id:d.id,...T(d.data())}));Object.keys(shadow).forEach(k=>{if(k.startsWith('purchases/'))delete shadow[k]});s.docs.forEach(d=>{shadow['purchases/'+d.id]=T(d.data())});loaded.p=true;rr()});
 db.collection('entries').onSnapshot(s=>{entries=s.docs.map(d=>({id:d.id,...T(d.data())}));Object.keys(shadow).forEach(k=>{if(k.startsWith('entries/'))delete shadow[k]});s.docs.forEach(d=>{shadow['entries/'+d.id]=T(d.data())});loaded.e=true;rr()});
 db.collection('ovr').onSnapshot(s=>{ovr={};Object.keys(shadow).forEach(k=>{if(k.startsWith('ovr/'))delete shadow[k]});s.docs.forEach(d=>{ovr[d.id]=T(d.data());shadow['ovr/'+d.id]=T(d.data())});loaded.o=true;rr()});
