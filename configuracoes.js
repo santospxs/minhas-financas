@@ -135,7 +135,7 @@ async m=>{const n=m.querySelector('#n').value.trim();if(!n){alert2(m,'Digite o n
 const c=JSON.parse(JSON.stringify(cfg));const l=num(m.querySelector('#l').value);c.cards.push({name:n,limit:l,color:m.querySelector('#co').value});c.model.push({name:'Cartão '+n,type:'Saída',cat:'Despesas Recorrentes',card:n,day:10,value:null});await save('config/main',c)});
 }
 function cfgModal(){
-const c=JSON.parse(JSON.stringify(cfg));c.model.forEach((r,i)=>r._o=i);c.cards.forEach(x=>{x._on=x.name});let tab=0;let home=isNr();let ccTab='c',ccOpen=-1,moOpen=-1;c.summary=JSON.parse(JSON.stringify(sumOf()));const tm=Object.assign({mode:'auto',ac:'#3B6D11'},cfg.theme||{});let pk=null;c.chart=chartOf().map(x=>({k:x.k,label:x.label,color:x.color,on:x.on}));const chs=()=>c.chart;
+const c=JSON.parse(JSON.stringify(cfg));c.model.forEach((r,i)=>r._o=i);c.cards.forEach(x=>{x._on=x.name});let tab=0;let home=isNr();let ccTab='c',ccOpen=-1,moOpen=-1;c.summary=JSON.parse(JSON.stringify(sumOf()));const tm=Object.assign({mode:'auto',ac:'#3B6D11'},cfg.theme||{});let pk=null;window.cfgDraft={c,tm};c.chart=chartOf().map(x=>({k:x.k,label:x.label,color:x.color,on:x.on}));const chs=()=>c.chart;
 const PRE=['#E24B4A','#B3302F','#D32F2F','#EE4D2D','#EF9F27','#E6B800','#639922','#3B6D11','#1D9E75','#0086FF','#378ADD','#1428A0','#7F77DD','#8A05BE','#D4537E','#993556','#888780','#444441','#1a1a18','#8D6E63'];
 const getCol=(k,i)=>{if(k==='cardst'||k==='cardch'){const x=c.cards[i];const sk=cardSkinX(x,x.color||colorOf(x.name));return{bg:k==='cardst'?sk.st:sk.chip,fg:null}}if(k==='card'){const x=c.cards[i];return{bg:x.color||colorOf(x.name),fg:x.fg||null}}if(k==='sum'){const t=c.summary[i];const key=(TCOL.find(z=>z[0]===(t.color||'n'))||[0,'#888780'])[1];return{bg:t.bg||key,fg:t.fg||null}}if(k==='chart'){return{bg:chs()[i].color,fg:null}}return{bg:tm.ac,fg:null}};
 const setCol=(k,i,bg,fg)=>{if(k==='cardst'){c.cards[i].stripe=bg}else if(k==='cardch'){c.cards[i].chip=bg}else if(k==='card'){const x=c.cards[i];x.color=bg;if(fg)x.fg=fg;else delete x.fg}else if(k==='sum'){const t=c.summary[i];t.bg=bg;if(fg)t.fg=fg;else delete t.fg}else if(k==='chart'){chs()[i].color=bg}else{tm.ac=bg;applyTheme(tm)}};
@@ -208,6 +208,7 @@ if(t.dataset.rem){c.bkRem=t.dataset.rem;paint();return}
 if(t.dataset.bk==='now'){try{await dlFile('backup-financas-'+todayIso()+'.json',JSON.stringify(backupObj()));await markBackup(c);toast('Backup salvo.')}catch(err){const w=body.querySelector('#bkmsg2');if(w)w.textContent=(err&&err.code==='declined')?'Download cancelado.':'Não foi possível baixar aqui. Use Exportar e escolha Copiar backup.'}return}
 if(t.dataset.bk==='csv'){try{await dlFile('financas-'+todayIso()+'.csv',backupCsv());toast('Arquivo salvo.')}catch(err){const w=body.querySelector('#bkmsg2');if(w)w.textContent='Não foi possível baixar aqui.'}return}
 if(t.dataset.gt!=null){home=t.dataset.gt==='home';if(!home)tab=+t.dataset.gt;pk=null;paint();return}
+if(t.dataset.sty){tm.st=t.dataset.sty;applyTheme(tm);paint();return}
 if(t.dataset.fs){tm.fs=t.dataset.fs;applyTheme(tm);paint();return}
 if(t.dataset.dn){tm.dn=t.dataset.dn;applyTheme(tm);paint();return}
 if(t.dataset.cior){delete tm.cin;delete tm.cout;applyTheme(tm);paint();return}
