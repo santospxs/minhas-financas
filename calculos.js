@@ -19,6 +19,8 @@ const addM=(mk,n)=>{const[y,m]=ym(mk);const t=y*12+m-1+n;return Math.floor(t/12)
 function lateAmt(base,L,omk,k){if(k<=0)return base;const key=addM(omk,k);if(L.ov&&L.ov[key]!=null)return L.ov[key];const p=lateAmt(base,L,omk,k-1);let v=p*(1+((+L.taxa||0)+(+L.enc||0))/100)+(+L.fixo||0);if(k===1)v+=base*(+L.multa||0)/100;return Math.round(v*100)/100}
 const isPre=e=>!!e.card&&e.type!=='Entrada'&&e.kind!=='transfer'&&(!!e.prepay||e.cat==='Pagar fatura');const preFor=e=>e.for||e.month;
 const cache={};
+/* linha fixa fora do período: antes de "Começar a partir de" (start) ou de "Encerrar a partir de" (end) em diante */
+const fora=(m,mk)=>!!((m.end&&mk>=m.end)||(m.start&&mk<m.start));
 function month(mk){
 if(cache[mk]&&cache[mk].v===cache.ver)return cache[mk];
 const i=KEYS.indexOf(mk);const pm0=i>0?month(KEYS[i-1]):null;const prev=pm0?pm0.restante:0;
@@ -34,10 +36,10 @@ entries.forEach(e=>{if(e.paid&&isPre(e)&&preFor(e)===mk){const c=cards.find(x=>x
 const model=cfg.model.map((m,idx)=>{const o=ovr[mk+'-'+idx]||{};let auto=null;
 if(m.cat==='Saldo mês anterior')auto=prev;
 else if(m.card){const c=cards.find(x=>x.name===m.card);auto=c?Math.max(0,c.fatura-c.pagoAntes):0}
-else auto=m.end&&mk>=m.end?null:(m.value==null?null:m.value);
+else auto=fora(m,mk)?null:(m.value==null?null:m.value);
 const value=o.value!=null?o.value:auto;
 const day=o.date?o.date:mk+'-'+String(Math.min(m.day||1,dim)).padStart(2,'0');
-return{kind:'model',idx,id:mk+'-'+idx,name:m.name,type:m.type,cat:m.cat,card:m.card||'',date:day,value,auto,over:o.value!=null,pay:o.pay,ended:!!(m.end&&mk>=m.end),late:o.late||null,split:(m.cat==='Saldo mês anterior'&&o.split)||null,omk:mk,pre:(m.card&&(cards.find(x=>x.name===m.card)||{}).pre)||[],fat:m.card?((cards.find(x=>x.name===m.card)||{}).fatura):null,paid:o.paid!=null?!!o.paid:m.cat==='Saldo mês anterior'}});
+return{kind:'model',idx,id:mk+'-'+idx,name:m.name,type:m.type,cat:m.cat,card:m.card||'',date:day,value,auto,over:o.value!=null,pay:o.pay,ended:fora(m,mk),off:(fora(m,mk)&&value==null)||undefined,late:o.late||null,split:(m.cat==='Saldo mês anterior'&&o.split)||null,omk:mk,pre:(m.card&&(cards.find(x=>x.name===m.card)||{}).pre)||[],fat:m.card?((cards.find(x=>x.name===m.card)||{}).fatura):null,paid:o.paid!=null?!!o.paid:m.cat==='Saldo mês anterior'}});
 cards.forEach(c=>{c.aPagar=Math.max(0,c.fatura-c.pagoAntes);
 const fp=model.some(r=>r.card===c.name&&r.paid);
 c.livre=c.limit==null?null:c.limit-(c.saldo-(fp?c.fatura:c.pagoAntes));

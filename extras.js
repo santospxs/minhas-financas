@@ -290,7 +290,7 @@ let flScope='mes';
 const gsActive=()=>flScope==='all'&&flOpen&&!!(fl.q||fl.tag);
 function gsData(){if(_gs)return _gs;const q=norm(fl.q||'').trim(),tag=fl.tag||'';const rows=[],buys=[];
 const okq=(txt,v)=>{if(!q)return true;if(norm(txt).includes(q))return true;if(/\d/.test(q)&&v!=null){const s=String(Math.round(v*100)/100).replace('.',',');if(s.includes(q.replace('.',',')))return true}return false};
-KEYS.forEach(k=>{const m=month(k);m.model.concat(m.free).forEach(r=>{if(r.cat==='Saldo mês anterior')return;const tg=r.kind==='free'?tagsOfId(r.id):[];if(tag&&!tgHas(tg,tag))return;if(!okq([r.name,r.why,r.cat,r.card,tg.join(' ')].join(' '),r.value))return;rows.push({mk:k,r,tg})})});
+KEYS.forEach(k=>{const m=month(k);m.model.concat(m.free).forEach(r=>{if(r.off||r.cat==='Saldo mês anterior')return;const tg=r.kind==='free'?tagsOfId(r.id):[];if(tag&&!tgHas(tg,tag))return;if(!okq([r.name,r.why,r.cat,r.card,tg.join(' ')].join(' '),r.value))return;rows.push({mk:k,r,tg})})});
 purchases.forEach(p=>{const tg=p.tags||[];if(tag&&!tgHas(tg,tag))return;if(!okq([p.name,p.card,tg.join(' ')].join(' '),p.total))return;let mk=p.first||String(p.date||'').slice(0,7);if(KEYS.indexOf(mk)<0)mk=KEYS[0];buys.push({mk,p,tg})});
 let saiu=0,entrou=0;rows.forEach(x=>{const r=x.r;if(r.tr)return;if(r.type==='Entrada')entrou+=r.value||0;else saiu+=r.value||0});
 const meses=new Set(rows.map(x=>x.mk).concat(buys.map(x=>x.mk))).size;_gs={rows,buys,saiu,entrou,meses};return _gs}
