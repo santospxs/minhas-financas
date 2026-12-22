@@ -364,14 +364,14 @@ const list=d.L.map(x=>`<button type="button" class="vi" data-a="vitem" data-id="
 w.innerHTML=(d.n?`<div class="bsec"><div class="bh late">⚠ ${esc(d.lbl)} · ${money(d.tot)}</div>${list}</div>`:'')+(d.bs?`<div class="bsec"><div class="bh bk">💾 ${esc(d.bt)}</div><div class="bbt"><button type="button" class="btn sm2 pri" data-a="bknow">Fazer agora</button><button type="button" class="btn sm2" data-a="bkx">Dispensar</button></div></div>`:'')+(!d.n&&!d.bs?'<div class="hint" style="padding:10px 6px">Nenhum aviso por enquanto.</div>':'');w.style.display='block'}
 function moreBadge(){const b=document.getElementById('more');if(!b)return;const n=trashShown().length;b.classList.toggle('has',n>0);const td=b.querySelector('.tdot');if(td)td.textContent=n>9?'9+':String(n)}
 function moreRender(){const w=document.getElementById('moremenu');if(!w)return;if(!(moreOpen&&isMob())){w.style.display='none';return}const n=trashShown().length;const dk=document.documentElement.dataset.mode==='dark';const un=document.getElementById('undo');const hasU=un&&un.style.display!=='none';
-w.innerHTML=`<button type="button" data-m="trash"><span>Lixeira</span>${n?`<i class="cnt">${n}</i>`:''}</button><button type="button" data-m="theme"><span>${dk?'Modo claro':'Modo escuro'}</span></button>${hasU?`<button type="button" data-m="undo"><span>Desfazer</span><i class="cnt">${UH.length}</i></button>`:''}<button type="button" data-m="cfg"><span>Configurar</span></button>`;w.style.display='block'}
+w.innerHTML=`<button type="button" data-m="trash"><span>Lixeira</span>${n?`<i class="cnt">${n}</i>`:''}</button><button type="button" data-m="theme"><span>${dk?'Modo claro':'Modo escuro'}</span></button>${hasU?`<button type="button" data-m="undo"><span>Desfazer</span><i class="cnt">${UH.length}</i></button>`:''}<button type="button" data-m="cfg"><span>Configurar</span></button><button type="button" data-m="help"><span>Ajuda</span></button>`;w.style.display='block'}
 {const _rt=renderTop;renderTop=function(){const r=_rt.apply(this,arguments);try{bellRender();moreBadge()}catch(e){}return r}}
 {const _tb=trashBadge;trashBadge=function(){const r=_tb.apply(this,arguments);try{moreBadge()}catch(e){}return r}}
 document.addEventListener('click',e=>{
 if(e.target.closest('#bell')){bellOpen=!bellOpen;moreOpen=false;bellRender();moreRender();return}
 if(e.target.closest('#more')){moreOpen=!moreOpen;bellOpen=false;moreRender();bellRender();return}
 const mi=e.target.closest('#moremenu [data-m]');
-if(mi){const k=mi.dataset.m;moreOpen=false;moreRender();const go=id=>setTimeout(()=>document.getElementById(id).click(),0);if(k==='trash')setTimeout(trashModal,0);else if(k==='theme')go('dbtn');else if(k==='undo')go('undo');else if(k==='cfg')go('gear');return}
+if(mi){const k=mi.dataset.m;moreOpen=false;moreRender();const go=id=>setTimeout(()=>document.getElementById(id).click(),0);if(k==='trash')setTimeout(trashModal,0);else if(k==='theme')go('dbtn');else if(k==='undo')go('undo');else if(k==='cfg')go('gear');else if(k==='help')setTimeout(ajudaMenu,0);return}
 if(bellOpen&&!e.target.closest('#bellmenu')){bellOpen=false;bellRender()}
 if(moreOpen&&!e.target.closest('#moremenu')){moreOpen=false;moreRender()}
 const bi=e.target.closest('#bellmenu [data-a="vitem"],#bellmenu [data-a="bknow"]');if(bi){bellOpen=false;setTimeout(bellRender,0)}});
