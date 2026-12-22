@@ -31,6 +31,8 @@ const esc_=[...fora_].filter(x=>x.classList.contains('row'));if(esc_.length<(nr?
 if(!ab)fora_.forEach(x=>x.style.display='none');
 const b=el('button','vmais'+(ab?' ab':''));b.type='button';b.append(el('b','',ab?'Mostrar menos':'Ver mais '+esc_.length+(nr?'':' lançamentos')));if(!ab){if(ds.length)b.append(el('span','',ds[0]===ds[ds.length-1]?'dia '+ds[0]:'dias '+ds[0]+' a '+ds[ds.length-1]));if(pp)b.append(el('em','',pp+' a pagar'))}b.append(el('i'));
 b.onclick=()=>{limAb=ab?null:mk;const y=card.getBoundingClientRect().top+scrollY;rr();if(ab)setTimeout(()=>scrollTo({top:Math.max(0,y-90)}),60)};I[I.length-1].after(b);
+/* aberta: "Mostrar menos" fica parado no título e no fim da lista; nada flutua por cima dos lançamentos */
+if(ab){const t=el('button','vmtop');t.type='button';t.append(el('span','','Mostrar menos'),el('i'));t.onclick=b.onclick;H.classList.add('vmh');H.append(t)}
 if(!nr&&!ab){const L=document.querySelector('#app .col:nth-child(1)').lastElementChild.getBoundingClientRect().bottom,d=L-card.getBoundingClientRect().bottom;if(d>0&&d<90)b.style.marginTop=(10+d)+'px'}}
 const COL=['#0a7aff','#30a14e','#ff9500','#ff3b30','#af52de','#8e8e93'];
 function conf(){const m=document.querySelector('.ovl.cfg .mdl');if(!m||m.dataset.z||NR())return;m.dataset.z=1;const T=$$('#stab button',m);const fs={p:'pequeno',m:'médio',g:'grande'}[(cfg.theme||{}).fs||'m'];const lb=cfg.lastBackup?Math.max(0,Math.round((Date.now()-new Date(cfg.lastBackup))/864e5)):null;
