@@ -827,7 +827,7 @@ html:not(.nr)[data-ap] #app .row:not(.rd){grid-template-columns:auto auto minmax
 html:not(.nr)[data-ap] #app .row:not(.rd) .nm{display:contents}
 html:not(.nr)[data-ap] #app .row:not(.rd) .nm>div:first-child{grid-column:3;grid-row:1;align-self:end;white-space:normal!important}
 html:not(.nr)[data-ap] #app .row:not(.rd) .nm>.meta{grid-column:3;grid-row:2;align-self:start;margin-top:3px!important}
-html:not(.nr)[data-ap] #app .row:not(.rd) .nm>.why{grid-column:3/-1;grid-row:3}
+html:not(.nr)[data-ap] #app .row:not(.rd) .nm>.why{grid-column:3/-1;grid-row:auto}
 html:not(.nr)[data-ap] #app .row:not(.rd) .val{grid-column:4;grid-row:1;align-self:end}
 html:not(.nr)[data-ap] #app .row:not(.rd) .d{grid-column:4;grid-row:2;justify-self:end;align-self:start}
 html:not(.nr)[data-ap] #app .row:not(.rd).byd .d{display:none}html:not(.nr)[data-ap] #app .row:not(.rd).byd .meta{grid-column:3/-1}
@@ -871,3 +871,17 @@ html[data-ap] .btn.ibt[data-a^=reord]:not(:has(svg)){width:auto;padding:0 12px;b
 /* estilo Original no escuro: tom um pouco mais fechado para a letra branca ler bem */
 html[data-ap][data-st=o][data-mode=dark] #app .tile,html[data-ap][data-st=o][data-mode=dark][data-o9=b] #app .pl{background:linear-gradient(140deg,color-mix(in srgb,var(--kd,var(--k)) 88%,var(--gb)),color-mix(in srgb,var(--kd,var(--k)) 74%,var(--gb)))!important}
 html[data-ap] #app .reo .crd .hnd{color:inherit;opacity:.85}
+/* etiquetas menos comuns: desconto, pago em, pagamento de fatura, em atraso */
+html[data-ap] #app :is(.chip.dsc,.chip.pre,.lpd){background:#1f6b48!important;color:#e3fbee!important}html[data-ap] #app .chip.pre2{background:#7a5410!important;color:#fff0d2!important}html[data-ap] #app .chip.lat{background:#b3302f!important;color:#fff!important}
+html[data-ap]:not([data-mode=dark]) #app :is(.chip.dsc,.chip.pre,.lpd){background:#23784f!important;color:#fff!important}html[data-ap]:not([data-mode=dark]) #app .chip.pre2{background:#96660f!important;color:#fff!important}
+html[data-ap] #app .row .chip.pre{height:auto;min-height:18px}
+html[data-ap] #app .tgc{color:color-mix(in srgb,var(--tc) 55%,var(--tx))!important}
+/* gráfico em quadrados: valor grande não encosta na porcentagem */
+html:not(.nr)[data-ap][data-o9=b] #app .pl b{font-size:14px;letter-spacing:-.03em}html:not(.nr)[data-ap][data-o9=b] #app .pl .pp{font-size:10.5px;letter-spacing:-.03em}
+html:not(.nr)[data-ap][data-o9=b] #app .pl.lg b{font-size:12.6px;letter-spacing:-.045em}html:not(.nr)[data-ap][data-o9=b] #app .pl.lg{column-gap:4px;padding-left:9px!important;padding-right:9px!important}
+html.nr[data-ap] #app .row .nm>.why.why{grid-column:3/-1;grid-row:auto;margin:2px 0 0}html.nr[data-ap] #app .row .nm>.meta.meta{grid-row:2}
+html[data-ap] #app .row .nm>div:first-child{white-space:normal!important}html[data-ap] #app .row .why{white-space:normal}
+html:not(.nr)[data-ap] #app .row:not(.rd){grid-template-columns:28px 34px minmax(0,1fr) 50px minmax(96px,max-content)}
+html[data-ap] #app .row .why:has(.dsc){opacity:1}html[data-ap] #app .row .chip.dsc{opacity:1;font-size:10px;height:18px}
+html[data-ap] #app .row.late{border-radius:14px;margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px}html[data-ap] #app .row.late::before,html[data-ap] #app .row.late+.row::before{display:none}
+@container (max-width:455px){html:not(.nr)[data-ap] #app .row.row:not(.rd){grid-template-columns:auto auto minmax(0,1fr) auto}}
