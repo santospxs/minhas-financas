@@ -27,9 +27,9 @@ let corte=I.length;if(!nr){const L=document.querySelector('#app .col:nth-child(1
 if(!nr)corte=Math.max(corte,I.indexOf(rows[Math.min(4,rows.length-1)])+1);while(corte>0&&I[corte-1].classList.contains('dayh'))corte--;
 /* no dia cortado ao meio ficam à vista os últimos lançados, para o que você acabou de salvar não sumir */
 const fora_=new Set(I.slice(corte));if(corte<I.length&&corte>0&&I[corte].classList.contains('row')){let a=corte;while(!I[a-1].classList.contains('dayh'))a--;let z=corte;while(z<I.length&&I[z].classList.contains('row'))z++;const vis=corte-a;for(let i=a;i<z;i++)(i<z-vis?fora_.add(I[i]):fora_.delete(I[i]))}
-const esc_=[...fora_].filter(x=>x.classList.contains('row'));if(esc_.length<(nr?2:4))return;const E=esc_.map(r=>entries.find(z=>z.id===r.dataset.id)).filter(Boolean),ds=E.map(x=>+x.date.slice(8)).sort((a,b)=>a-b),pp=E.filter(x=>!x.paid&&x.type==='Saída').length;
+const esc_=[...fora_].filter(x=>x.classList.contains('row'));if(esc_.length<(nr?2:4))return;const E=esc_.map(r=>entries.find(z=>z.id===r.dataset.id)).filter(Boolean),ds=E.filter(x=>x.date.slice(0,7)===mk).map(x=>+x.date.slice(8)).sort((a,b)=>a-b),pp=E.filter(x=>!x.paid&&x.type==='Saída').length;
 if(!ab)fora_.forEach(x=>x.style.display='none');
-const b=el('button','vmais'+(ab?' ab':''));b.type='button';b.append(el('b','',ab?'Mostrar menos':'Ver mais '+esc_.length+(nr?'':' lançamentos')));if(!ab){b.append(el('span','','dias '+ds[0]+' a '+ds[ds.length-1]));if(pp)b.append(el('em','',pp+' a pagar'))}b.append(el('i'));
+const b=el('button','vmais'+(ab?' ab':''));b.type='button';b.append(el('b','',ab?'Mostrar menos':'Ver mais '+esc_.length+(nr?'':' lançamentos')));if(!ab){if(ds.length)b.append(el('span','',ds[0]===ds[ds.length-1]?'dia '+ds[0]:'dias '+ds[0]+' a '+ds[ds.length-1]));if(pp)b.append(el('em','',pp+' a pagar'))}b.append(el('i'));
 b.onclick=()=>{limAb=ab?null:mk;const y=card.getBoundingClientRect().top+scrollY;rr();if(ab)setTimeout(()=>scrollTo({top:Math.max(0,y-90)}),60)};I[I.length-1].after(b);
 if(!nr&&!ab){const L=document.querySelector('#app .col:nth-child(1)').lastElementChild.getBoundingClientRect().bottom,d=L-card.getBoundingClientRect().bottom;if(d>0&&d<90)b.style.marginTop=(10+d)+'px'}}
 const COL=['#0a7aff','#30a14e','#ff9500','#ff3b30','#af52de','#8e8e93'];
