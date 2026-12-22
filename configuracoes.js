@@ -134,6 +134,18 @@ modal(`<h3>Novo cartão</h3><label class="f">Nome<input id="n" placeholder="Ex.:
 async m=>{const n=m.querySelector('#n').value.trim();if(!n){alert2(m,'Digite o nome.');return false}if(cfg.cards.some(c=>c.name===n)){alert2(m,'Esse cartão já existe.');return false}
 const c=JSON.parse(JSON.stringify(cfg));const l=num(m.querySelector('#l').value);c.cards.push({name:n,limit:l,color:m.querySelector('#co').value});c.model.push({name:'Cartão '+n,type:'Saída',cat:'Despesas Recorrentes',card:n,day:10,value:null});await save('config/main',c)});
 }
+/* Excluir linha fixa que já tem mês pago: avisa e oferece encerrar. Devolve false quando não há nada a avisar. */
+function excluirLinha(x,tira,encerra){
+const pg=x._o==null?[]:KEYS.filter(k=>(ovr[k+'-'+x._o]||{}).paid);if(!pg.length)return false;
+const nm=k=>MLONG[+k.slice(5,7)-1]+' '+k.slice(0,4),ult=pg[pg.length-1],op=x.card||x.cat==='Saldo mês anterior'?[]:KEYS.filter(k=>k>ult&&!(x.start&&k<=x.start));
+const pad=op.includes(x.end)?x.end:op.find(k=>k>=KEYS[cur])||op[0],ver=pg.slice(-4).reverse();
+const ta=document.getElementById('toast');if(ta)ta.className='';/* não cobrir os botões */
+bkWin('<h3 class="exh">Excluir "'+esc(x.name)+'"?</h3><p class="exl">Essa linha já tem <b>'+pg.length+(pg.length>1?' meses pagos':' mês pago')+'</b>. Se excluir, ela some '+(pg.length>1?'deles':'dele')+' também, e o Restante muda de '+nm(pg[0]).toLowerCase().replace(' ',' de ')+' em diante.'+'</p><div class="exm">'
++ver.map(k=>{const r=month(k).model[x._o];return '<div><span>'+nm(k)+'</span><b>'+(r&&r.value!=null?money(r.value):'—')+'</b></div>'}).join('')+(pg.length>4?'<div><span>e mais '+(pg.length-4)+(pg.length>5?' meses':' mês')+'</span></div>':'')+'</div>'
++(op.length?'<div class="exe"><label for="exk"><b>Melhor: encerrar a partir de</b></label><select id="exk">'+op.map(k=>'<option value="'+k+'"'+(k===pad?' selected':'')+'>'+nm(k)+'</option>').join('')+'</select><small>Os meses já pagos continuam iguais.</small></div>':'')
++'<div class="btns exb"><button type="button" class="btn exd" data-x="del">Excluir mesmo assim</button><span></span><button type="button" class="btn" data-x="no">Cancelar</button>'+(op.length?'<button type="button" class="btn pri" data-x="end">Encerrar</button>':'')+'</div>');
+const w=document.getElementById('bkov');w.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!b.dataset.x)return;const k=(w.querySelector('#exk')||{}).value;w.remove();if(b.dataset.x==='del')tira();else if(b.dataset.x==='end')encerra(k)});
+return true}
 function cfgModal(){
 const c=JSON.parse(JSON.stringify(cfg));c.model.forEach((r,i)=>r._o=i);c.cards.forEach(x=>{x._on=x.name});let tab=0;let home=isNr();let ccTab='c',ccOpen=-1,moOpen=-1;c.summary=JSON.parse(JSON.stringify(sumOf()));const tm=Object.assign({mode:'auto',ac:'#3B6D11'},cfg.theme||{});let pk=null;window.cfgDraft={c,tm};c.chart=chartOf().map(x=>({k:x.k,label:x.label,color:x.color,on:x.on}));const chs=()=>c.chart;
 const PRE=['#E24B4A','#B3302F','#D32F2F','#EE4D2D','#EF9F27','#E6B800','#639922','#3B6D11','#1D9E75','#0086FF','#378ADD','#1428A0','#7F77DD','#8A05BE','#D4537E','#993556','#888780','#444441','#1a1a18','#8D6E63'];
@@ -234,7 +246,7 @@ else if(t.dataset.ac){tm.ac=t.dataset.ac;applyTheme(tm);paint()}
 else if(t.dataset.newcard){let n='Novo cartão',k=2;while(c.cards.some(z=>z.name===n))n='Novo cartão '+k++;c.cards.push({name:n,limit:null,color:'#378ADD'});const at=Math.min(c.model.length,c.model.findIndex(r=>r.cat==='Saldo mês anterior')+1+c.model.filter(r=>r.card).length);c.model.splice(at,0,{name:'Cartão '+n,type:'Saída',cat:'Despesas Recorrentes',card:n,day:10,value:null});paint()}
 else if(t.dataset.rc!=null){const i=+t.dataset.rc;const nm=c.cards[i].name;if(purchases.some(p=>p.card===nm)){alert2(m,'Esse cartão tem compras e não pode ser removido.');return}c.cards.splice(i,1);c.model=c.model.filter(r=>r.card!==nm);paint()}
 else if(t.dataset.df){const[k,f,v]=t.dataset.df.split(':');c.defs=c.defs||{};const d=c.defs[k]=Object.assign({m:k==='out'?'pix':'',paid:false},c.defs[k]||{});if(f==='m')d.m=v;else d.paid=!d.paid;paint()}
-else if(t.dataset.rm!=null){c.model.splice(+t.dataset.rm,1);paint()}
+else if(t.dataset.rm!=null){const i=+t.dataset.rm,x=c.model[i],tira=()=>{c.model.splice(c.model.indexOf(x),1);paint()};if(!excluirLinha(x,tira,k=>{x.end=k;moOpen=c.model.indexOf(x);paint();toast(x.name+' encerra em '+MLONG[+k.slice(5,7)-1].toLowerCase()+'. Toque em Salvar.')}))tira()}
 else if(t.dataset.addm){const ren=t.dataset.addm==='in';c.model.push({name:ren?'Nova renda':'Nova linha',type:ren?'Entrada':'Saída',cat:ren?'Renda Recorrente':'Despesas Recorrentes',card:'',day:10,value:null,start:KEYS[cur]});paint()}});
 });
 }
