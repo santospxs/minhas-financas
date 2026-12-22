@@ -12,7 +12,7 @@ else if(a==='accsel'){if(accOpen&&accSel===id){accOpen=false;accSel=null}else{ac
 else if(a==='tog'){const _r=t.dataset.k==='model'?month(curKey).model.find(z=>z.id===id):null;if(_r&&_r.card&&!_r.paid){try{payRowModal(_r)}catch(er){t.classList.toggle('on');await toggle(t.dataset.k,id)}}else{t.classList.toggle('on');await toggle(t.dataset.k,id)}}
 else if(a==='edit')detailModal(t.dataset.k,id)
 else if(a==='newentry')entryModal(null);
-else if(a==='early')entryModal(null,{name:'Pagamento antecipado',cat:'Despesas Extras',type:'Saída',paid:true,prepay:true});
+else if(a==='early')anteModal();
 else if(a==='newbuy')buyModal(null);
 else if(a==='editbuy')buyModal(purchases.find(x=>x.id===id));
 else if(a==='delbuy'){const p=purchases.find(x=>x.id===id);if(p)await saveMany(entries.filter(z=>z.link===id).map(x=>['entries/'+x.id,undefined]).concat([['purchases/'+id,undefined]]))}

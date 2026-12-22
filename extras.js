@@ -303,7 +303,7 @@ KEYS.forEach(k=>{const L=by[k];if(!L)return;h+=`<div class="div">${esc(mn(k))}</
 if(g.rows.length>LIM)h+=`<div class="hint">Mostrando os ${LIM} primeiros lançamentos. Refine a busca para ver o resto.</div>`;
 if(g.buys.length)h+='<div class="div">Compras e empréstimos</div>'+g.buys.map(x=>{const p=x.p;return `<button type="button" class="gres" data-a="gopen" data-id="${esc(x.mk+'|buy|'+p.id)}"><span class="gn"><b>${esc(p.name)}</b><span class="hint" style="margin:0">${p.n===0?'Mensal sem fim':(p.n>1?p.n+'×':'À vista')} · ${esc(p.card||'')} · começa em ${esc(mn(x.mk))} ${x.tg.map(t=>tagChip(t)).join('')}</span></span><b>${money(p.total)}</b></button>`}).join('');
 return h}
-function gsOpen(id){const pp=id.split('|');const mk=pp[0],kind=pp[1],rid=pp.slice(2).join('|');const i=KEYS.indexOf(mk);if(i<0)return;cur=i;curKey=mk;flScope='mes';fl.q='';fl.tag='';flOpen=false;bf.q='';bf.tag='';filt='';panel=kind==='buy'?2:1;render();
+function gsOpen(id){const pp=id.split('|');const mk=pp[0],kind=pp[1],rid=pp.slice(2).join('|');const i=KEYS.indexOf(mk);if(i<0)return;cur=i;curKey=mk;flScope='mes';fl.q='';fl.tag='';flOpen=false;bf.q='';bf.tag='';filt='';panel=kind==='buy'?2:1;if(kind==='free'&&window.limAbre)limAbre(mk);render();
 setTimeout(()=>{const sel=kind==='buy'?'.prow':'.row';const el=[...document.querySelectorAll(sel)].find(x=>x.dataset.id===rid);if(el){el.classList.add('hl');try{el.scrollIntoView({block:'center'})}catch(e){}setTimeout(()=>el.classList.remove('hl'),2800)}},30)}
 function tagChipsPanel(g,cur0,tot){const L=tagCat();if(!L.length)return '';const T0=tot?tagTotals():null;
 return `<div class="fl-l">Tag</div><button type="button" class="fc ${cur0?'':'on'}" data-a="${g==='bf'?'bf':'fl'}" data-g="tag" data-id="">Todas</button>`+L.map(t=>{const x=T0&&T0[tgLow(t.n)];const tt=x?' · '+money(x.saiu+x.compras):'';return `<button type="button" class="fc tgfc ${tgLow(cur0)===tgLow(t.n)?'on':''}" style="--tc:${tagCol(t.n)}" data-a="${g==='bf'?'bf':'fl'}" data-g="tag" data-id="${esc(t.n)}">#${esc(t.n)}${tt}</button>`}).join('')}
@@ -404,7 +404,7 @@ const vi=q('#v');if(vi&&!e.id)setTimeout(()=>{try{vi.focus()}catch(x){}},60)}
 
 /* ===== v1.7.0: desconto ao pagar (parcela/fatura com desconto, antecipar com desconto, Resumo do ano) ===== */
 const dsR=v=>Math.round(v*100)/100;const MNo=k=>MLONG[+String(k).slice(5,7)-1];
-function discOf(r){let d=0;if(r.kind==='model')d=(ovr[r.id]||{}).disc||0;else if(r.kind==='free'){const e=entries.find(x=>x.id===r.id);d=e&&e.disc>0&&!e.prepay?e.disc:0}return d>0?d:0}
+function discOf(r){let d=0;if(r.kind==='model')d=(ovr[r.id]||{}).disc||0;else if(r.kind==='free'){const e=entries.find(x=>x.id===r.id);d=e&&e.disc>0?e.disc:0}return d>0?d:0}
 function discChip(r){try{const d=discOf(r);return d>0?`<div class="why"><span class="chip dsc">Desconto ${money(d)}</span></div>`:''}catch(e){return ''}}
 const dsMonths=(mk,n)=>[...Array(n)].map((_,i)=>addM(mk,i+1)).filter(k=>KEYS.includes(k));
 function dsRowAt(k,r){return month(k).model.find(x=>x.idx===r.idx)}
@@ -418,7 +418,7 @@ if(paid==null||paid<0){alert2(m,'Digite quanto você pagou.');return false}
 if(S.md==='d'){const o={...(ovr[r.id]||{}),paid:true,value:dsR(paid)};const d=dsR(base-paid);if(Math.abs(d)>0.004)o.disc=d;else delete o.disc;if(S.pay)o.pay=S.pay;else delete o.pay;await save('ovr/'+r.id,o);return}
 if(!S.ref){alert2(m,'Escolha o mês.');return false}
 const rr=dsRowAt(S.ref,r);const b2=dsR(rr?(rr.auto!=null?rr.auto:rr.value||0):0);const d2=dsR(b2-paid);if(paid>b2+0.004){alert2(m,'O valor pago é maior que a parcela de '+MNo(S.ref)+' ('+money(b2)+').');return false}
-const td=todayIso();const doc={month:mk,date:td.slice(0,7)===mk?td:mk+'-01',name:'Pagamento antecipado',type:'Saída',cat:'Despesas Extras',card:r.card,value:dsR(paid),paid:true,ord:Date.now(),link:null,kind:null,pay:S.pay||null,prepay:true,for:S.ref};if(d2>0.004)doc.disc=d2;
+const td=todayIso();const doc={month:mk,date:td.slice(0,7)===mk?td:mk+'-01',name:'Pagamento antecipado '+r.card,type:'Saída',cat:'Despesas Extras',card:r.card,value:dsR(paid),paid:true,ord:Date.now(),link:null,kind:null,pay:S.pay||null,prepay:true,for:S.ref};if(d2>0.004)doc.disc=d2;
 const eid=uid();await save('entries/'+eid,doc);if(S.mark)await dsMarkRow({...doc,card:r.card},eid)},
 (m,close)=>{const q=s=>m.querySelector(s);const wp=wirePay(m,S);m.querySelector('#ms').textContent='Marcar como paga';
 const paint=()=>{q('#dsmd').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.md===S.md));
@@ -457,3 +457,44 @@ Object.keys(ovr).forEach(k=>{const o=ovr[k],mm=/^(\d{4}-\d{2})-(\d+)$/.exec(k);i
 L.sort((a,b)=>a.d<b.d?-1:1);return{L,tot:dsR(L.reduce((s,x)=>s+x.disc,0))}}
 function dsList(y,fm){const D=dsYear(y);if(!D.L.length)return '<div class="hint">Nenhum pagamento com desconto em '+y+'. Quando você pagar uma parcela com desconto, ele aparece aqui.</div>';
 return D.L.map(x=>`<div class="pjr"><span><span class="chip">${+x.d.slice(8,10)} ${MN[+x.d.slice(5,7)-1]}</span> ${esc(x.n)}<br><span class="hint" style="margin:0">pagou ${fm(x.pago)} de ${fm(x.pago+x.disc)}</span></span><b style="color:var(--pos)">${fm(x.disc)}</b></div>`).join('')}
+
+/* ===== v2.3.0: janela "Pagamento antecipado" — escolhe cartão e mês, digita só quanto pagou; o desconto é a diferença para a fatura ===== */
+function anteModal(){const mk=KEYS[cur];const S={card:'',ref:'',md:'d',v:'',pay:(d=>d.m?{m:d.m,a:null}:null)(Object.assign({m:'pix'},(cfg.defs||{}).out||{})),ic:null,mais:false,todos:false,nm:null};
+/* quanto falta da fatura naquele mês (já tirando antecipados anteriores); 0 = sem fatura ou já paga */
+const falta=k=>{const m=month(k),c=m.cards.find(x=>x.name===S.card);if(!c)return 0;return m.model.some(r=>r.card===S.card&&r.paid)?0:dsR(c.aPagar)};
+const meses=()=>{const a=falta(mk)>0.004?[mk]:[],L=KEYS.filter(k=>k>mk),n=3-a.length;return a.concat(S.todos?L.filter((k,i)=>i<n||falta(k)>0.004):L.slice(0,resto(n)?n:n+1))};const resto=n=>KEYS.filter(k=>k>mk).slice(n+1).some(k=>falta(k)>0.004);
+const nome=()=>'Pagamento antecipado'+(S.card?' '+S.card:'');const td=todayIso();
+modal(`<h3 id="ant"></h3><div class="hint" id="ans"></div><div class="anl">O que você está pagando</div><div class="anw" id="anc"></div><div id="anr"><div class="anl">De qual mês</div><div class="anm" id="anq"></div>
+<div class="stab ansg" id="anmd">${[['c','Valor cheio'],['d','Com desconto'],['p','Só uma parte']].map(x=>`<button type="button" data-md="${x[0]}">${x[1]}</button>`).join('')}</div>
+<label class="f anv" id="anvw">Quanto você pagou<span class="rsw"><i>R$</i><input id="v" inputmode="decimal" placeholder="0,00" autocomplete="off"></span></label><div class="dsres ans" id="and" aria-live="polite"></div>
+<div class="anl">Como foi pago</div><div id="pay"></div></div>
+<button type="button" class="anx" id="anx" aria-expanded="false"><span>Mais opções <em>data, tags, motivo e ícone</em></span><i></i></button>
+<div id="anb" hidden><div class="two"><label class="f">Data<input id="d" type="date" value="${td.slice(0,7)===mk?td:mk+'-01'}"></label><label class="f">Categoria<select id="c">${optList(cfg.categories.filter(c=>c!=='Saldo mês anterior'),'Despesas Extras')}</select></label></div><label class="f">Nome<input id="n"></label><div id="icp"></div><div id="tgw"></div><label class="f">Motivo (opcional)<input id="w" placeholder="Ex.: Antecipei para ganhar desconto"></label><div class="anp"><span>Já foi pago</span><button type="button" class="tgl on" id="pdt" role="switch" aria-label="Já foi pago"><i></i></button></div></div>`,
+async m=>{const q=s=>m.querySelector(s);if(!S.card){alert2(m,'Escolha o cartão que você está pagando.');return false}if(!S.ref){alert2(m,'Escolha o mês da fatura.');return false}
+const b=falta(S.ref);if(!(b>0.004)){alert2(m,'Essa fatura já está paga.');return false}
+const p=S.md==='c'?b:num(S.v);if(p==null||!(p>0)){alert2(m,'Digite quanto você pagou.');return false}
+const v=dsR(p),dif=dsR(b-v);if(dif<-0.004){alert2(m,'O valor é maior que a fatura de '+MNo(S.ref)+' ('+money(b)+').');return false}
+const pago=q('#pdt').classList.contains('on'),why=q('#w').value.trim(),tg=S.tg.get();
+const doc={month:mk,date:q('#d').value||td,name:q('#n').value.trim()||nome(),type:'Saída',cat:q('#c').value,card:S.card,value:v,paid:pago,ord:Date.now(),link:null,kind:null,pay:S.pay||null,prepay:true,for:S.ref};
+if(S.md==='d'&&dif>0.004)doc.disc=dif;if(why)doc.why=why;if(tg.length)doc.tags=tg;if(icN(S.ic))doc.ic=icN(S.ic);
+const id=uid();await save('entries/'+id,doc);if(pago&&(S.md!=='p'||dif<=0.004))await dsMarkRow(doc,id)},
+m=>{const q=s=>m.querySelector(s);m.querySelector('.mdl').classList.add('ante');wirePay(m,S);S.tg=tagField(m,[]);
+const ipk=icPicker(q('#icp'),S,()=>q('#n').value,()=>({type:'Saída',card:S.card,cat:q('#c').value}));
+const conta=()=>{const e=q('#and'),b=S.ref?falta(S.ref):0,p=S.md==='c'?b:num(S.v),n=S.ref?MNo(S.ref).toLowerCase():'';let k='',a='',t='';
+if(!S.ref||!(b>0.004)){a='Nada em aberto';t='Escolha um mês com fatura em aberto.'}
+else if(p==null||!(p>0)){a='Digite quanto você pagou';t='A fatura de '+n+' é '+money(b)+'. O resto o app calcula.'}
+else{const d=dsR(b-p);if(d<-0.004){k='bad';a='Passou '+money(-d)+' do valor da fatura';t='A fatura de '+n+' é '+money(b)+'. Confira o valor.'}
+else if(d<=0.004){k='ok';a='Sem desconto';t='Sai da conta '+money(p)+'. A fatura de '+n+' fica paga.'}
+else if(S.md==='d'){k='ok';a='Desconto de '+money(d);t='Sai da conta '+money(p)+'. A fatura de '+n+' ('+money(b)+') fica paga.'}
+else{k='fal';a='Ainda falta '+money(d);t='Sai da conta '+money(p)+'. A fatura de '+n+' continua aberta.'}}
+e.className='dsres ans '+k;e.replaceChildren();const B=document.createElement('b');B.textContent=a;const T=document.createElement('span');T.textContent=t;e.append(B,T)};
+const paint=()=>{q('#ant').textContent=S.nm!=null?(S.nm||nome()):nome();if(S.nm==null)q('#n').value=nome();
+const cc=S.card&&month(S.ref||mk).cards.find(x=>x.name===S.card),f=S.ref?falta(S.ref):0;q('#ans').textContent=!S.card?'Toque no cartão da fatura.':S.ref&&cc?(cc.pagoAntes>0.004?'Falta da fatura de ':'Fatura de ')+MNo(S.ref).toLowerCase()+': '+money(f)+(cc.pagoAntes>0.004?' (já pagou '+money(cc.pagoAntes)+')':''):'Nenhuma fatura em aberto nesse cartão.';
+q('#anc').innerHTML=cfg.cards.map(c=>{const o=c.name===S.card,k=colorOf(c.name);return `<button type="button" data-ac="${esc(c.name)}" aria-pressed="${o}" class="${o?'on':''}" style="--k:${esc(k)};--kc:${esc(c.fg||onC(k))}">${esc(c.name)}</button>`}).join('');
+q('#anr').hidden=!S.card;if(!S.card)return;const M=meses(),mais=KEYS.some(k=>k>mk&&!M.includes(k)&&falta(k)>0.004);
+q('#anq').innerHTML=M.map(k=>{const v=falta(k),c=month(k).cards.find(x=>x.name===S.card)||{};return `<button type="button" data-ar="${k}" aria-pressed="${k===S.ref}" class="${k===S.ref?'on':''}" ${v>0.004?'':'disabled'}><b>${esc(MNo(k))}${k.slice(0,4)!==mk.slice(0,4)&&S.todos?' '+k.slice(2,4):''}</b><span>${v>0.004?money(v):c.fatura>0.004?'paga':'sem fatura'}</span></button>`}).join('')+(mais&&!S.todos?'<button type="button" data-at="1"><b>Mais</b><span>meses</span></button>':'');
+q('#anmd').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.md===S.md);b.setAttribute('aria-pressed',b.dataset.md===S.md)});q('#anvw').style.display=S.md==='c'?'none':'';conta();ipk.refresh()};
+m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ac){S.card=b.dataset.ac;S.todos=false;const L=KEYS.filter(k=>k>mk&&falta(k)>0.004);S.ref=L[0]||(falta(mk)>0.004?mk:'');if(S.ref&&!meses().includes(S.ref))S.todos=true;paint()}
+else if(b.dataset.ar){S.ref=b.dataset.ar;paint()}else if(b.dataset.at){S.todos=true;paint()}else if(b.dataset.md){S.md=b.dataset.md;paint();if(S.md!=='c')q('#v').focus()}
+else if(b.id==='anx'){S.mais=!S.mais;q('#anb').hidden=!S.mais;b.setAttribute('aria-expanded',S.mais)}});
+q('#v').addEventListener('input',()=>{S.v=q('#v').value;conta()});q('#n').addEventListener('input',()=>{S.nm=q('#n').value;q('#ant').textContent=S.nm||nome();ipk.refresh()});paint()})}
