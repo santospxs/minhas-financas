@@ -142,4 +142,6 @@ db.doc('config/main').onSnapshot(s=>{cfg=s.exists?T(s.data()):null;buildKeys();i
 db.collection('purchases').onSnapshot(s=>{purchases=s.docs.map(d=>({id:d.id,...T(d.data())}));Object.keys(shadow).forEach(k=>{if(k.startsWith('purchases/'))delete shadow[k]});s.docs.forEach(d=>{shadow['purchases/'+d.id]=T(d.data())});loaded.p=true;rr()});
 db.collection('entries').onSnapshot(s=>{entries=s.docs.map(d=>({id:d.id,...T(d.data())}));Object.keys(shadow).forEach(k=>{if(k.startsWith('entries/'))delete shadow[k]});s.docs.forEach(d=>{shadow['entries/'+d.id]=T(d.data())});loaded.e=true;rr()});
 db.collection('ovr').onSnapshot(s=>{ovr={};Object.keys(shadow).forEach(k=>{if(k.startsWith('ovr/'))delete shadow[k]});s.docs.forEach(d=>{ovr[d.id]=T(d.data());shadow['ovr/'+d.id]=T(d.data())});loaded.o=true;rr()});
+/* assinaturas: se um banco antigo recusar, o resto do app continua */
+try{db.collection('subs').onSnapshot(s=>{subs=s.docs.map(d=>({id:d.id,...T(d.data())}));Object.keys(shadow).forEach(k=>{if(k.startsWith('subs/'))delete shadow[k]});s.docs.forEach(d=>{shadow['subs/'+d.id]=T(d.data())});rr()},()=>{})}catch(e){}
 })();

@@ -1,9 +1,11 @@
 /* Minhas Finanças — Cálculos financeiros: parcelas, saldo do mês, juros por atraso (NÃO mudar sem comparar resultados).
    Arquivos carregados em ordem pelo index.html; compartilham as mesmas variáveis. */
+/* preço que muda com o tempo (assinaturas). pr=[{de:'AAAA-MM',v}]: daquele mês em diante vale v. ex=[{id,v,de,ate}]: extras somados entre "de" e "ate" (sem incluir "ate"). Sem esses campos, devolve o valor de sempre. */
+function precoEm(x,base,mk,sem){if(!x.pr&&(sem||!x.ex))return base;let v=base,q='';(x.pr||[]).forEach(s=>{if(s&&s.de<=mk&&s.de>q){q=s.de;v=s.v}});if(v==null)return v;if(!sem)(x.ex||[]).forEach(e=>{if(e&&(!e.de||e.de<=mk)&&!(e.ate&&mk>=e.ate))v+=+e.v||0});return Math.round(v*100)/100}
 function inst(p,mk){
 const start=p.first||p.date.slice(0,7);const k=diff(start,mk)+1;const n=p.n==null?1:p.n;
-if(k<1)return null;if(n>0&&k>n)return null;
-const pv=j=>{if(p.parcel!=null)return p.parcel;if(!(n>0))return Number.isFinite(p.total)?p.total:0;const T=Number.isFinite(p.total)?p.total:0;const b=Math.round(T/n*100)/100;return j===n?Math.round(T*100-b*100*(n-1))/100:b};
+if(k<1)return null;if(n>0&&k>n)return null;if(n===0&&p.end&&mk>=p.end)return null;/* mensal encerrada (assinatura cancelada) */
+const pv=j=>{if(n===0&&(p.pr||p.ex))return precoEm(p,Number.isFinite(p.total)?p.total:0,addM(start,j-1));if(p.parcel!=null)return p.parcel;if(!(n>0))return Number.isFinite(p.total)?p.total:0;const T=Number.isFinite(p.total)?p.total:0;const b=Math.round(T/n*100)/100;return j===n?Math.round(T*100-b*100*(n-1))/100:b};
 const value=pv(k);
 if(p.payoff&&mk>p.payoff)return null;
 const stv=p.st&&p.st[mk];const pnd=stv?stv==='pend':(n===0&&!(p.ok&&p.ok[mk]));
@@ -36,7 +38,7 @@ entries.forEach(e=>{if(e.paid&&isPre(e)&&preFor(e)===mk){const c=cards.find(x=>x
 const model=cfg.model.map((m,idx)=>{const o=ovr[mk+'-'+idx]||{};let auto=null;
 if(m.cat==='Saldo mês anterior')auto=prev;
 else if(m.card){const c=cards.find(x=>x.name===m.card);auto=c?Math.max(0,c.fatura-c.pagoAntes):0}
-else auto=fora(m,mk)?null:(m.value==null?null:m.value);
+else auto=fora(m,mk)?null:(m.value==null&&!m.pr?null:precoEm(m,m.value==null?null:m.value,mk));
 const value=o.value!=null?o.value:auto;
 const day=o.date?o.date:mk+'-'+String(Math.min(m.day||1,dim)).padStart(2,'0');
 return{kind:'model',idx,id:mk+'-'+idx,name:m.name,type:m.type,cat:m.cat,card:m.card||'',date:day,value,auto,over:o.value!=null,pay:o.pay,ended:fora(m,mk),off:(fora(m,mk)&&value==null)||undefined,late:o.late||null,split:(m.cat==='Saldo mês anterior'&&o.split)||null,omk:mk,pre:(m.card&&(cards.find(x=>x.name===m.card)||{}).pre)||[],fat:m.card?((cards.find(x=>x.name===m.card)||{}).fatura):null,paid:o.paid!=null?!!o.paid:m.cat==='Saldo mês anterior'}});

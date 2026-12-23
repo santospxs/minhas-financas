@@ -1,0 +1,40 @@
+/* Minhas Finanças — NOVIDADES. A janela aparece uma vez em cada aparelho depois de uma atualização; a lista fica em Configurar > Dados.
+   Versão nova: acrescente no começo de V. i=[ícone, cor, título, texto, para onde o "Ver" leva (opcional)]. g:1 abre a janela grande. Correção pequena não precisa entrar: aí a janela não aparece.
+   A única coisa que guarda é qual versão este aparelho já viu (no navegador, não no banco). */
+const NOVI=(()=>{const P={subs:()=>SUBS.abrir(),ese:()=>projModal(4),saldo:()=>projModal(1),lista:()=>lista(),hist:()=>HIST.abrir(),dados:()=>{cfgModal();const b=document.querySelector('[data-gt="5"]')||document.querySelector('#stab [data-t="5"]');if(b)b.click()}};
+const V=[
+{v:'3.0.0',d:'23 dez',g:1,t:'Assinaturas, "E se…?" novo, histórico e segurança',i:[['repeat','#7F63D6','Assinaturas','Tudo em um lugar: o que está pago, o que vem dentro de outra conta e quando a promoção acaba.','subs'],['cash','#2E8B57','Posso comprar isso?','O "E se…?" diz se dá, compara à vista com o cartão e mostra a linha do seu dinheiro.','ese'],['history','#2E7FD0','Histórico de 30 dias','Mudou ou apagou sem querer? Veja como era e volte com um toque.','hist'],['swap','#0f8f8a','Dois aparelhos juntos','Se o computador e o celular mudarem a mesma coisa, você escolhe qual fica.'],['package','#5b6170','Restaurar sem susto','O backup troca tudo de uma vez ou não muda nada.','dados'],['phone','#c2453d','Mais segurança','Trava contra código de fora e sair de todos os aparelhos.','dados']]},
+{v:'2.4.0',d:'22 dez',t:'Aviso ao excluir uma linha fixa já paga',i:[['receipt','#E24B4A','Aviso antes de excluir','A lixeira de uma linha fixa com mês pago mostra o que seria afetado e oferece encerrar no lugar.']]},
+{v:'2.3.0',d:'22 dez',t:'Pagamento antecipado novo e lista mais curta',i:[['percent','#E8890C','Pagamento antecipado','Você digita quanto pagou e o app calcula o desconto sozinho.'],['receipt','#2E7FD0','Lista mais curta','Os lançamentos mais antigos ficam atrás da barra "Ver mais".']]},
+{v:'2.2.0',d:'22 dez',t:'Linha fixa com começo e fim',i:[['repeat','#2E7FD0','Começar a partir de','Uma conta ou renda fixa pode começar só no mês que você escolher.'],['cash','#2E8B57','+ Renda fixa','Botão novo ao lado de "+ Conta fixa".']]},
+{v:'2.1.0',d:'22 dez',t:'Saldo dia a dia, Exportar e Ajuda',i:[['chart','#7F63D6','Saldo dia a dia','Toque na linha para ver qualquer dia, com aviso de saldo baixo.','saldo'],['receipt','#2E8B57','Exportar','Escolha o período e o que vai na planilha.'],['star','#2E7FD0','Ajuda','O botão "?" explica cada tela em cima dela mesma.']]},
+{v:'2.0.0',d:'22 dez',t:'Layout novo no computador e no celular',i:[['home','#7F63D6','Visual novo','Quadrados coloridos, cartões empilhados e o estilo Vidro.'],['phone','#E8890C','Escreva ou fale','Lance em uma frase, como "29 na feira hoje no pix", ou pelo microfone.']]},
+{v:'1.9.0',d:'21 dez',t:'Mais rápido, com vários erros corrigidos',i:[['bolt','#E8890C','Revisão geral','Salvar duas vezes não duplica mais, e restaurar ficou bem mais rápido.']]},
+{v:'1.8.0',d:'16 dez',t:'Saldo anterior por conta e fim do salário',i:[['bank','#2E7FD0','Saldo anterior por conta','Divida o que sobrou do mês passado entre as suas contas.'],['cash','#2E8B57','Encerrar a partir de','O salário ou outra linha fixa para de contar no mês que você escolher.']]},
+{v:'1.7.0',d:'16 dez',t:'Desconto ao pagar',i:[['percent','#E8890C','Pagou com desconto?','O desconto abate a dívida inteira, e só sai da conta o que você pagou.']]},
+{v:'1.6.0',d:'16 dez',t:'Celular refeito',i:[['phone','#2E7FD0','Melhor no celular','Sino de avisos, cartões em botões e lançamento mais simples.']]},
+{v:'1.5.0',d:'15 dez',t:'Tags, lixeira, busca e calendário',i:[['tag','#7F63D6','Tags','Marque lançamentos e compras do seu jeito.'],['history','#2E7FD0','Lixeira','O que você exclui fica guardado por 30 dias.'],['chart','#E24B4A','Calendário','Veja os vencimentos do mês.']]},
+{v:'1.4.0',d:'15 dez',t:'Projeção em abas e Resumo do ano',i:[['chart','#2E8B57','Projeção','Meses, saldo, gastos por dia e os maiores.','saldo'],['star','#E8890C','Resumo do ano','Quanto entrou, saiu e sobrou em cada mês.']]},
+{v:'1.3.0',d:'15 dez',t:'Lançar mais rápido',i:[['bolt','#7F63D6','Modelos','Salve um lançamento como modelo e use com um toque.'],['card','#2E7FD0','Prévia das parcelas','Veja cada mês antes de salvar a compra.']]},
+{v:'1.2.0',d:'15 dez',t:'Backup mais claro',i:[['repeat','#2E8B57','Backup','O app mostra quando foi o último e pede confirmação antes de restaurar.','dados']]},
+{v:'1.1.3',d:'15 dez',t:'Ícones, filtros e meses em grade',i:[['star','#E8890C','Ícones','Cada lançamento ganhou um ícone, e você pode trocar.']]}];
+const K='fz-novidades-3',cmp=(a,b)=>{const x=String(a).split('.'),y=String(b).split('.');for(let i=0;i<3;i++){const d=(+x[i]||0)-(+y[i]||0);if(d)return d}return 0};
+const vista=()=>localStorage.getItem(K),marca=()=>localStorage.setItem(K,V[0].v);const tem=k=>k&&(k!=='hist'||typeof HIST!=='undefined');/* no backup dentro do Claude não existe histórico */
+const tile=x=>`<i class="nvi" style="--k:${x[1]}">${icSvg(x[0])}</i>`;
+const itens=x=>x.i.map((a,n)=>`<div class="nvr">${tile(a)}<div><b>${esc(a[2])}</b><small>${esc(a[3])}</small></div>${tem(a[4])?`<button type="button" class="btn sm2" data-ver="${a[4]}" aria-label="Ver: ${esc(a[2])}">Ver</button>`:''}</div>`).join('');
+function janela(html,larg,volta){let fecha=null;modal(`<div class="nvw">${html}</div>`,async()=>true,(m,close)=>{fecha=close;m.querySelector('#mc').parentNode.style.display='none';const d=m.querySelector('.mdl');d.classList.add('nvm');d.style.setProperty('--w',larg+'px');const bk=m.querySelector('.mback');if(volta===null)bk.remove();else if(volta)bk.onclick=volta;
+m.querySelector('.nvw').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.ver){close();P[t.dataset.ver]()}else if(t.dataset.nv)versao(V.find(x=>x.v===t.dataset.nv));else if(t.dataset.ok!=null)close()})})}
+const topo=x=>`<div class="nvt"><img src="icon-192.png?i=2" width="60" height="60" alt=""><h3>Novidades</h3><small>Versão ${x.v}, ${x.d.replace('dez','de dezembro')}</small></div>`;
+/* depois de uma atualização */
+/* g:1 = atualização grande: janela maior, com os dois primeiros itens em destaque */
+const grande=x=>`<div class="nvt gr"><img src="icon-192.png?i=2" width="84" height="84" alt=""><h3>Minhas Finanças ${x.v.split('.').slice(0,2).join('.')}</h3><small>A maior atualização até agora</small></div><div class="nvq">${x.i.map((a,n)=>`<div class="${n<2?'ds':''}" style="--k:${a[1]}">${tile(a)}<span><b>${esc(a[2])}</b>${esc(a[3])}</span></div>`).join('')}</div>`;
+function atual(){if(V[0].g)return janela(grande(V[0])+'<button type="button" class="btn pri nvo" data-ok>Começar</button>',760,null);janela(topo(V[0])+itens(V[0])+'<button type="button" class="btn pri nvo" data-ok>Entendi</button>',480,null)}
+function lista(){janela(`<div class="nvh"><h3>Novidades</h3><small>O que mudou em cada versão</small></div><div class="nvg">${V.map((x,n)=>`<button type="button" class="nvl" data-nv="${x.v}"><span><b>${x.v}${n?'':'<em>Atual</em>'}</b><small>${esc(x.t)}</small></span><u>${x.d} ›</u></button>`).join('')}</div>`,520)}
+function versao(x){janela(`<div class="nvh"><h3>Versão ${x.v}</h3><small>${x.d.replace('dez','de dezembro')}</small></div>${itens(x)}`,480,lista)}
+/* mostra uma vez: só com os dados na tela, sem outra janela aberta e se a pessoa ainda não começou a mexer */
+let mexeu=false,vezes=0;['pointerdown','keydown'].forEach(k=>document.addEventListener(k,()=>{mexeu=true},{capture:true,once:true}));
+const t=setInterval(()=>{if(++vezes>60||mexeu){clearInterval(t);return}
+if(!(cfg&&loaded.c&&loaded.p&&loaded.e&&loaded.o&&document.querySelector('#app .card'))||document.querySelector('.ovl,.fzt,#cflov'))return;clearInterval(t);
+try{const s=vista();if(s&&cmp(s,V[0].v)>=0)return;marca();if(vista()!==V[0].v)return}catch(e){return}/* sem onde guardar, não mostra: senão apareceria toda vez */
+atual()},500);
+return{atual,lista,versoes:V}})();

@@ -10,9 +10,9 @@ function txt(x){return x===undefined?'':JSON.stringify(x,function(k,v){return ob
 var igual=function(a,b){return txt(a)===txt(b)};
 
 /* campos que andam juntos: se cada aparelho mexeu num deles, a pessoa escolhe (ex.: um mudou o valor, o outro marcou como pago) */
-var GRUPOS={entries:[['value','paid','disc','late'],['date','month'],['pay','split'],['type','cat'],['prepay','for','card']],ovr:[['value','paid','disc','late'],['pay','split']],purchases:[['total','n','parcel','first','payoff','prepaid','card','date']]};
+var GRUPOS={entries:[['value','paid','disc','late'],['date','month'],['pay','split'],['type','cat'],['prepay','for','card']],ovr:[['value','paid','disc','late'],['pay','split']],subs:[['normal','promo','v','pago'],['tipo','onde','host','modo'],['fim','fimMk']],purchases:[['total','pr','end','n','parcel','first','payoff','prepaid','card','date']]};
 /* diferença que não muda dinheiro: fica a deste aparelho, sem perguntar */
-var CALADO={ord:1,ic:1,kind:1,link:1};
+var CALADO={ord:1,ic:1,kind:1,link:1,img:1,off:1,cont:1,key:1,lan:1};
 var IGUALADOS={ok:1,st:1};   /* {mês: situação}: junta mês a mês */
 
 /* devolve {m,t,campos}: m = tudo junto com a MINHA versão no que se choca; t = tudo junto com a do OUTRO; campos = o que se choca */
@@ -102,12 +102,15 @@ function unir(path,b,m,t){
 }
 
 /* ---------- a janela ---------- */
-var NOMES={name:'Nome',value:'Valor',date:'Data',month:'Mês',cat:'Categoria',type:'Tipo',card:'Cartão',pay:'Pagamento',split:'Pagamento dividido',paid:'Situação',tags:'Tags',why:'Motivo',disc:'Desconto',late:'Juros de atraso',total:'Total',n:'Parcelas',parcel:'Valor da parcela',first:'Primeira fatura',ok:'Meses confirmados',st:'Meses pagos',payoff:'Quitação',prepaid:'Pago antes','for':'Fatura de',prepay:'Antecipado',start:'Começo',end:'Fim'};
+var NOMES={normal:'Preço normal',promo:'Promoção',tipo:'Como paga',onde:'Onde cobra',host:'Dentro de',modo:'Como entra',v:'Preço',pago:'Quanto pagou',meses:'Duração',dia:'Dia da cobrança',fim:'Cancelada em',fimMk:'Para de cobrar em',pr:'Mudança de preço',ex:'Extras da conta',end:'Encerra em',desde:'Desde',quando:'Pago em',name:'Nome',value:'Valor',date:'Data',month:'Mês',cat:'Categoria',type:'Tipo',card:'Cartão',pay:'Pagamento',split:'Pagamento dividido',paid:'Situação',tags:'Tags',why:'Motivo',disc:'Desconto',late:'Juros de atraso',total:'Total',n:'Parcelas',parcel:'Valor da parcela',first:'Primeira fatura',ok:'Meses confirmados',st:'Meses pagos',payoff:'Quitação',prepaid:'Pago antes','for':'Fatura de',prepay:'Antecipado',start:'Começo',end:'Fim'};
 var FORMA={pix:'Pix',debito:'Débito',dinheiro:'Dinheiro'};
 function valor(k,v,din,d,path,conf){
   if(k==='value'){if(v==null&&path&&path.indexOf('ovr/')===0){var r=((conf||cfg)||{model:[]}).model[+path.split('-').pop()];v=r&&r.value}return v==null?'automático':din(v)}
   if(k==='paid')return v?'Pago':'A pagar';
   if(v==null||v==='')return '—';
+  if(k==='normal'||k==='v'||k==='pago')return din(v);if(k==='tipo')return{mes:'Todo mês',dentro:'Dentro de outra conta',pago:'Já paguei adiantado'}[v]||String(v);if(k==='modo')return v==='pacote'?'Pacote fechado':'Extra';if(k==='meses')return v+(v===1?' mês':' meses');
+  if(k==='promo')return din(v.v)+' por '+v.meses+(v.meses===1?' mês':' meses');if(k==='host')return 'outra conta';if(k==='fim'||k==='quando')return sd(v);if(k==='fimMk'||k==='desde')k='month';
+  if(k==='pr')return v.map(function(x){return din(x.v)+' desde '+MN[+x.de.slice(5)-1].toLowerCase()}).join(', ')||'—';if(k==='ex')return v.map(function(x){return din(x.v)}).join(' + ')||'—';
   if(k==='total'||k==='parcel'||k==='disc')return din(v);
   if(k==='late'&&typeof v!=='object')return din(v);
   if(k==='date')return sd(v);
@@ -120,7 +123,7 @@ function valor(k,v,din,d,path,conf){
 }
 function titulo(c){var d=c.mine||c.theirs||c.base||{},col=c.path.split('/')[0];
   if(col==='config')return'';if(col==='ovr'){var p=c.path.slice(4).split('-'),r=cfg&&cfg.model[+p[2]];return((r&&r.name)||'Linha do mês')+' ('+MN[+p[1]-1]+')'}
-  return d.name||(c.base&&c.base.name)||(col==='purchases'?'Compra':'Lançamento')}
+  return d.name||(c.base&&c.base.name)||(col==='purchases'?'Compra':col==='subs'?'Assinatura':'Lançamento')}
 function quando(em){if(!em)return'há pouco';var d=new Date(em),h=new Date();if(isNaN(d))return'há pouco';var hm=pad2(d.getHours())+':'+pad2(d.getMinutes());return(d.toDateString()===h.toDateString()?'hoje':pad2(d.getDate())+'/'+pad2(d.getMonth()+1))+' às '+hm}
 var SETAS='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>';
 /* L=[{path,base,mine,theirs,em,u}] (u = resposta de unir). Devolve ['m'|'t'] na mesma ordem. Não fecha sem escolha. */
@@ -132,14 +135,14 @@ function escolher(L){return new Promise(function(fim){
   function linhasDe(c,d,lado){
     var col=c.path.split('/')[0];
     if(col==='config')return c.u.campos.map(function(x){var v=lado==='m'?x.a:x.b;return linha([x.rot,typeof v==='number'?(/dia$/.test(x.rot)?String(v):din(v)):v==null||v===''?'—':typeof v==='object'?'mudou':/^\d{4}-\d\d$/.test(v)?valor('month',v):String(v)],true)}).join('');
-    var base=col==='purchases'?['total','n','card']:col==='ovr'?['value','paid']:['value','date','cat','paid'],ks=c.u.campos.concat(base.filter(function(k){return c.u.campos.indexOf(k)<0}));
+    var base=col==='subs'?['tipo','normal'].filter(function(k){return d[k]!=null}):col==='purchases'?['total','n','card']:col==='ovr'?['value','paid']:['value','date','cat','paid'],ks=c.u.campos.concat(base.filter(function(k){return c.u.campos.indexOf(k)<0}));
     var ord=['name','total','value','n','parcel','first','date','month','type','cat','card','pay','split','disc','late','paid'];ks=ks.filter(function(k){return k!=='month'||c.u.campos.indexOf('date')<0});ks.sort(function(a,b){return(ord.indexOf(a)+99)%99-(ord.indexOf(b)+99)%99});
     return ks.map(function(k){return linha([NOMES[k]||'Outro detalhe',NOMES[k]?valor(k,d[k],din,d,c.path):(d[k]===undefined?'sem':'com alteração')],c.u.campos.indexOf(k)>=0)}).join('')}
   function quadro(l,t,h,corpo){return '<button type="button" class="cfv'+(sel===l?' on':'')+'" data-l="'+l+'" role="radio" aria-checked="'+(sel===l)+'"><div class="cft"><u>'+(sel===l?'✓':'')+'</u><div><b>'+t+'</b><small>'+esc(h)+'</small></div></div>'+corpo+'</button>'}
   function pinta(){
-    var c=L[i],n=titulo(c),e=c.u.excl,q=quando(c.em),compra=c.path.indexOf('purchases/')===0,oq=compra?'a compra':'o lançamento',h,a,b,tx,bt;
-    if(e==='outro'){h='"'+n+'" foi '+(compra?'excluída':'excluído')+' no outro aparelho';tx='Você alterou aqui '+(compra?'uma compra':'um lançamento')+' que o outro aparelho excluiu.';a=quadro('m','Manter com a sua alteração','neste aparelho, agora',linhasDe(c,c.u.m,'m'));b=quadro('t','Excluir','no outro aparelho',''+'<p>'+(compra?'A compra':'O lançamento')+' sai da lista.</p>');bt=sel==='m'?'Manter':'Excluir'}
-    else if(e==='eu'){h='"'+n+'" mudou no outro aparelho';tx='Você excluiu aqui '+(compra?'uma compra':'um lançamento')+' que o outro aparelho alterou.';a=quadro('m','Excluir','neste aparelho, agora','<p>'+(compra?'A compra':'O lançamento')+' sai da lista.</p>');b=quadro('t','Manter com a alteração do outro','no outro aparelho, '+q,linhasDe(c,c.u.t,'t'));bt=sel==='m'?'Excluir':'Manter'}
+    var c=L[i],n=titulo(c),e=c.u.excl,q=quando(c.em),assi=c.path.indexOf('subs/')===0,compra=assi||c.path.indexOf('purchases/')===0,um=assi?'uma assinatura':'uma compra',Ao=assi?'A assinatura':'A compra',oq=compra?'a compra':'o lançamento',h,a,b,tx,bt;
+    if(e==='outro'){h='"'+n+'" foi '+(compra?'excluída':'excluído')+' no outro aparelho';tx='Você alterou aqui '+(compra?um:'um lançamento')+' que o outro aparelho excluiu.';a=quadro('m','Manter com a sua alteração','neste aparelho, agora',linhasDe(c,c.u.m,'m'));b=quadro('t','Excluir','no outro aparelho',''+'<p>'+(compra?Ao:'O lançamento')+' sai da lista.</p>');bt=sel==='m'?'Manter':'Excluir'}
+    else if(e==='eu'){h='"'+n+'" mudou no outro aparelho';tx='Você excluiu aqui '+(compra?um:'um lançamento')+' que o outro aparelho alterou.';a=quadro('m','Excluir','neste aparelho, agora','<p>'+(compra?Ao:'O lançamento')+' sai da lista.</p>');b=quadro('t','Manter com a alteração do outro','no outro aparelho, '+q,linhasDe(c,c.u.t,'t'));bt=sel==='m'?'Excluir':'Manter'}
     else{h=n?'"'+n+'" mudou nos dois aparelhos':'As configurações mudaram nos dois aparelhos';tx='Escolha qual fica. Em laranja está o que é diferente.';a=quadro('m','Neste aparelho','agora',linhasDe(c,c.u.m,'m'));b=quadro('t','No outro aparelho',q,linhasDe(c,c.u.t,'t'));bt='Ficar com esta'}
     m.innerHTML='<div class="cfh"><i>'+SETAS+'</i><h3>'+esc(h)+'</h3></div><p class="cfp">'+tx+'</p>'+(L.length-i>1?'<div class="cfa"><button type="button" class="btn" data-todos="m">Todos deste aparelho</button><button type="button" class="btn" data-todos="t">Todos do outro</button></div>':'')+'<div class="cfg2" role="radiogroup">'+a+b+'</div><div class="cfn">A versão que você não escolher fica guardada no histórico por 30 dias.'+(hideV?' <button type="button" class="cfo" data-ver="1">'+(mostra?'Esconder valores':'Mostrar valores')+'</button>':'')+'</div><div class="cfb"><span>'+(L.length>1?(i+1)+' de '+L.length:'')+'</span><button type="button" class="btn pri" data-ok="1">'+bt+'</button></div>'}
   function acaba(){o.remove();fim(out)}

@@ -44,14 +44,14 @@ function difCampos(a,b){return [...new Set(Object.keys(a).concat(Object.keys(b))
 /* ---------- textos ---------- */
 const col=x=>x.path.split('/')[0];
 function titulo(x){if(x.tipo==='res')return x.muitos?x.n+' registros mudaram juntos':'Backup restaurado';if(x.tipo==='lin')return 'Linhas fixas';if(col(x)==='config')return 'Configurações';
-if(col(x)==='ovr'){const p=x.path.slice(4).split('-'),r=x.cfg&&x.cfg.model&&x.cfg.model[+p[2]];return((r&&r.name)||'Linha do mês')+' ('+MN[+p[1]-1]+')'}return x.antes.name||(x.depois&&x.depois.name)||(col(x)==='purchases'?'Compra':'Lançamento')}
+if(col(x)==='ovr'){const p=x.path.slice(4).split('-'),r=x.cfg&&x.cfg.model&&x.cfg.model[+p[2]];return((r&&r.name)||'Linha do mês')+' ('+MN[+p[1]-1]+')'}return x.antes.name||(x.depois&&x.depois.name)||(col(x)==='purchases'?'Compra':col(x)==='subs'?'Assinatura':'Lançamento')}
 const val=(k,d,x)=>C.valor(k,d[k],din,d,x.path,x.cfg);
-const totalDe=x=>col(x)==='purchases'?val('total',x.antes,x):val('value',x.antes,x);
+const totalDe=x=>col(x)==='subs'?val('tipo',x.antes,x):col(x)==='purchases'?val('total',x.antes,x):val('value',x.antes,x);
 function resumo(x){const mais=n=>n>1?` e mais ${n-1}`:'';
 if(x.tipo==='res')return x.muitos?'Dá para voltar todos de uma vez':x.n+' registros trocados de uma vez';
 if(x.dif){const d=x.dif[0];return (x.tipo==='rec'?'Versão que você não escolheu: ':'')+esc(d.t)+(d.a!=null?` <s>${esc(d.a)}</s> → ${esc(d.b)}`:'')+mais(x.dif.length)}
-const que=col(x)==='purchases'?'Compra':col(x)==='ovr'?'Linha do mês':'Lançamento';
-if(x.tipo==='exc')return (que==='Compra'?'Compra excluída':col(x)==='ovr'?'Voltou ao automático':'Lançamento excluído')+', '+esc(totalDe(x));
+const que=col(x)==='subs'?'Assinatura':col(x)==='purchases'?'Compra':col(x)==='ovr'?'Linha do mês':'Lançamento';
+if(x.tipo==='exc')return (que==='Compra'||que==='Assinatura'?que+' excluída':col(x)==='ovr'?'Voltou ao automático':'Lançamento excluído')+', '+esc(totalDe(x));
 if(x.tipo==='rec')return 'Versão que você não escolheu: '+esc(totalDe(x));
 if(x.depois===undefined)return que+' alterad'+(que==='Lançamento'?'o':'a');
 const ord=['value','total','paid','date','n','pay','cat','name'],k=x.campos.slice().sort((a,b)=>(ord.indexOf(a)+99)%99-(ord.indexOf(b)+99)%99)[0];
@@ -91,7 +91,7 @@ L.forEach(x=>{const d=new Date(x.em),n=diaDe(d);if(n!==dia){h+=(dia?'</div>':'')
 const pe=carregando?'<p class="hsp hsv">Carregando…</p>':erro?'<p class="hsp hsv">Não consegui carregar o histórico. Confira a internet.</p><button type="button" class="btn hsm" data-mais="1">Tentar de novo</button>':!fim?'<button type="button" class="btn hsm" data-mais="1">Ver mais antigos</button>':L.length?'':`<p class="hsp hsv">${f==='tudo'?'Nada mudou nos últimos 30 dias.':'Nada aqui nos últimos 30 dias.'}</p>`;
 const fr=c.querySelector('.hsf'),fx=fr?fr.scrollLeft:0;
 c.innerHTML=`<h3>Histórico</h3><p class="hsp">Como cada coisa era antes de mudar, nos últimos 30 dias. Toque para ver e voltar.</p><div class="hsf">${FL.map(x=>`<button type="button" data-f="${x[0]}" class="${f===x[0]?'on':''}" aria-pressed="${f===x[0]}">${x[1]}</button>`).join('')}</div>${h}${pe}<div class="hsb"><button type="button" class="btn" data-x="close">Fechar</button></div>`;c.querySelector('.hsf').scrollLeft=fx;mdl.scrollTop=rol}
-function quadro(t,h,x,d,on,difs){const base=col(x)==='purchases'?['total','n','card']:col(x)==='ovr'?['value','paid']:['value','date','cat','paid'],ks=[...new Set(base.concat(difs))].filter(k=>C.nomes[k]&&(k!=='month'||!difs.includes('date')));
+function quadro(t,h,x,d,on,difs){const base=col(x)==='subs'?['tipo','normal','onde'].filter(k=>(d||x.antes)[k]!=null):col(x)==='purchases'?['total','n','card']:col(x)==='ovr'?['value','paid']:['value','date','cat','paid'],ks=[...new Set(base.concat(difs))].filter(k=>C.nomes[k]&&(k!=='month'||!difs.includes('date')));
 return `<div class="cfv${on?' on':''}"><div class="cft"><div><b>${t}</b><small>${h}</small></div></div>${d?ks.map(k=>`<div class="cfr${difs.includes(k)?' df':''}"><span>${C.nomes[k]}</span><b>${esc(val(k,d,x))}</b></div>`).join(''):`<p>${col(x)==='ovr'?'Sem nada marcado neste mês.':'Não existe mais.'}</p>`}</div>`}
 function detalhe(x){aberto=x;const pl=plano(x),eraH=quando(x.em);let h='',bt='Voltar para como era',nota='Se voltar, a versão de agora também fica guardada aqui.';
 if(x.tipo==='res'){bt=x.muitos?'Voltar todos':'Desfazer a restauração';h=`<p class="hsp">${x.muitos?`${x.n} registros mudaram ao mesmo tempo`:`Um backup com ${x.n} registros foi restaurado`} ${eraH.replace('antes das','às')}. ${x.muitos?'Voltar':'Desfazer'} deixa tudo como era antes disso. O que você mudou depois nesses registros também volta, mas fica guardado no histórico.</p>`;nota=''}

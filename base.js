@@ -9,7 +9,7 @@ let KEYS=[];let curKey=null;
 function buildKeys(){const r=(cfg&&cfg.range)||{from:'2026-12',to:'2027-11'};KEYS=[];let[y,m]=ym(r.from);const[ty,tm]=ym(r.to);while((y<ty||(y===ty&&m<=tm))&&KEYS.length<240){KEYS.push(y+'-'+String(m).padStart(2,'0'));m++;if(m>12){m=1;y++}}}
 const COLORS=[['#FAEEDA','#633806','#EF9F27'],['#E6F1FB','#0C447C','#378ADD'],['#EEEDFE','#3C3489','#7F77DD'],['#FAECE7','#712B13','#D85A30'],['#E1F5EE','#085041','#1D9E75'],['#FBEAF0','#72243E','#D4537E']];
 const CAT_COL={'Renda Recorrente':'#639922','Renda Extra':'#378ADD','Despesas Recorrentes':'#EF9F27','Despesas Extras':'#D4537E'};
-let filt='',reordL=false,reordB=false,reordC=false,theme={mode:'auto',ac:'#3B6D11'};let db=null,cfg=null,purchases=[],entries=[],ovr={},cur=0,panel=0,loaded={c:false,p:false,e:false,o:false},menuOpen=null;
+let filt='',reordL=false,reordB=false,reordC=false,theme={mode:'auto',ac:'#3B6D11'};let db=null,cfg=null,purchases=[],entries=[],ovr={},subs=[],cur=0,panel=0,loaded={c:false,p:false,e:false,o:false},menuOpen=null;
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let hideV=false;try{hideV=localStorage.getItem('hv')==='1'}catch(e){}
 const BRL=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});

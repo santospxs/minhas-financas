@@ -156,7 +156,7 @@ async function entrada(){
 /* só o endereço deste projeto (vale junto com a trava do index.html: o navegador exige as duas) */
 function trava(){
   var u;try{u=new URL(CFG.SUPABASE_URL).host}catch(e){return}
-  var m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="connect-src 'self' https://"+u+" wss://"+u;document.head.appendChild(m)
+  var m=document.createElement('meta');m.httpEquiv='Content-Security-Policy';m.content="connect-src 'self' https://"+u+" wss://"+u+" https://itunes.apple.com https://*.mzstatic.com";document.head.appendChild(m)
 }
 /* o acesso ainda vale? "Sair de todos" em outro aparelho encerra a sessão no servidor; aqui o app percebe e sai também. Sem internet, não faz nada */
 var viu=0,euSai=false;
