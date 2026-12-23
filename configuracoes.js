@@ -106,7 +106,7 @@ async m=>{const name=m.querySelector('#n').value.trim(),tot=num(m.querySelector(
 if(!name){alert2(m,'Digite o nome da compra.');return false}if(tot==null){alert2(m,'Digite o valor.');return false}
 const o={...p};delete o.id;Object.assign(o,{name,card:m.querySelector('#k').value,date:m.querySelector('#d').value,total:p.pr?p.total:tot,n:isNaN(n)?1:n,parcel:recur?null:num(m.querySelector('#pc').value),first:(m.querySelector('#f').value||null)});{const tg=tagCtl?tagCtl.get():(p.tags||[]);if(tg.length)o.tags=tg;else delete o.tags}
 if(icN(bst.ic))o.ic=icN(bst.ic);else delete o.ic;Object.keys(o).forEach(k=>{if(o[k]===null)delete o[k]});
-const smk=stMk(m.querySelector('#f').value,m.querySelector('#d').value);o.st={...(o.st||{})};o.st[smk]=m.querySelector('#en').value;o.ok={...(o.ok||{})};if(o.st[smk]==='ok')o.ok[smk]=true;else delete o.ok[smk];
+const smk=stMk(m.querySelector('#f').value,m.querySelector('#d').value);{const en=m.querySelector('#en').value;/* mensal que segue sem marcar continua sem marcar: "desmarcado" fica só para quem escolheu */if(!(p.id&&recur&&stNow==='pend'&&en==='pend'&&!(p.st&&p.st[smk]))){o.st={...(o.st||{})};o.st[smk]=en;o.ok={...(o.ok||{})};if(en==='ok')o.ok[smk]=true;else delete o.ok[smk]}}
 await save('purchases/'+(p.id||uid()),o)},
 (m,close)=>{{const q=m.querySelector('#dns');if(q)q.onclick=()=>{close();SUBS.form(dona)}}
 /* compra nova em cartão com dia de fechamento: a fatura já vem escolhida */

@@ -217,7 +217,7 @@ async function salva(){const s=st.id&&ach(st.id),id=st.id||uid(),W=obra(),X=[],d
 const sai=()=>{/* mudou de tipo, de conta ou de cartão: a cobrança antiga para e o que já passou fica */if(!s)return;const a=s.tipo==='mes'&&alvo(s.link);if(a){const o=W.pega(a);if(!o.end)o.end=livre(a)}if(s.tipo==='dentro'&&s.soma){const h=contaDe(s.host);if(h)tiraEx(W.pega(h),id,livre(h))}};
 if(st.tipo==='mes'){Object.assign(d,{normal:r2(num(st.normal)),dia:parseInt(st.dia,10),onde:st.onde});const pr=promoDe(st);if(pr)d.promo=pr;const a=atual(),e=entra(st);
 if(a){d.link=s.link;d.off=off(s);if(s.cont)d.cont=s.cont;if(mudou()){const o=W.pega(a),de=st.fat||livre(a);agenda(o,a.t==='p'?'total':'value',ini(a),degraus(d,de));if(a.t==='m')o.day=d.dia}if(s.name!==d.name&&a.nome===s.name)W.pega(a).name=d.name;if(s.fimMk){d.fim=s.fim;d.fimMk=s.fimMk}}
-else{if(!st.volta)sai();d.off=e.off;const g=gemea(st);if(g){const o=W.pega(g);let de=livre(g);if(e.f>de)de=e.f;agenda(o,g.t==='p'?'total':'value',ini(g),degraus(d,de));if(g.t==='m'){o.day=d.dia;if(!o.key)o.key=uid();d.link={m:o.key}}else d.link={p:g.id}}
+else{if(!st.volta)sai();d.off=e.off;const g=gemea(st);if(g){const o=W.pega(g);let de=livre(g);if(e.f>de)de=e.f;agenda(o,g.t==='p'?'total':'value',ini(g),degraus(d,de));if(g.t==='m'){o.day=d.dia;if(!o.key)o.key=uid();d.link={m:o.key}}else{d.link={p:g.id};if(o.st)Object.keys(o.st).forEach(k=>{if(k>=de&&o.st[k]==='pend')delete o.st[k]})/* daqui em diante quem marca é o dia da cobrança */}}
 else{const P=degraus(d,e.f),b0=P.shift().v,pr0=P.length?{pr:P}:{};if(st.onde==='Pix'){const key=uid();W.cfg().model.push({name:d.name,type:'Saída',cat:'Despesas Recorrentes',card:'',day:d.dia,value:b0,start:e.f,key,...pr0});d.link={m:key}}
 else{const p=uid();W.nova(p,{name:d.name,card:st.onde,date:em(e.k,d.dia),total:b0,n:0,first:e.f,...pr0,...(e.ja?{st:{[e.f]:'ok'},ok:{[e.f]:true}}:{})});d.link={p}}}
 /* extras que somavam na cobrança antiga passam para a nova */
@@ -247,8 +247,20 @@ R.addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b||!L[+b
 us.onclick=async()=>{const x=L[sel];if(!x)return;us.disabled=true;let b=x.b;try{b=await foto(x.u.replace(/100x100/,'200x200'))}catch(e){}try{st.img=await daImagem(b);volta()}catch(e){us.disabled=false;erro(w,'Não consegui usar esse ícone. Tente outro.')}};
 w.querySelector('[data-f]').addEventListener('change',e=>{const f=e.target.files[0];if(f)daImagem(f).then(i=>{st.img=i;volta()},()=>erro(w,'Não consegui abrir essa imagem. Tente outra.'))});roda()})}
 
+/* ---------- entra na fatura sozinha no dia da cobrança ----------
+   Faz o mesmo que tocar na bolinha: grava "já entrou" na compra daquele mês. Não mexe em mês que a pessoa já marcou ou desmarcou, em fatura paga, em cobrança de antes do cadastro nem em cancelada. */
+function vence(p){const s=subs.find(x=>x.tipo==='mes'&&x.link&&x.link.p===p.id);return s||null}
+/* cobranças de uma assinatura que já aconteceram e ainda não foram marcadas: [mês da fatura] */
+function faltaEntrar(s){const a=alvo(s.link);if(!a||a.t!=='p'||a.o.n!==0||!s.dia)return[];const h=hoje(),o=a.o,L=[],c=new Date(s.ord||0),nasceu=s.ord>1e12?c.getFullYear()+'-'+pad2(c.getMonth()+1)+'-'+pad2(c.getDate()):'',de=addDays(h,-40)>nasceu?addDays(h,-40):nasceu;
+for(let k=addM(mes0(),-2);k<=mes0();k=addM(k,1)){const d=cobra(s,k),f=addM(k,off(s));if(d>h||d<de||f<ini(a)||(o.end&&f>=o.end)||!KEYS.includes(f))continue;if((o.st&&o.st[f])||(o.ok&&o.ok[f])||cartaoPago(o.card,f))continue;L.push(f)}return L}
+let entrando=false;
+async function entraSozinha(){if(entrando||!cfg||!(loaded.c&&loaded.p&&loaded.e&&loaded.o)||document.querySelector('.ovl'))return;const L=[],N=[];subs.filter(s=>s.tipo==='mes').forEach(s=>{const F=faltaEntrar(s);if(!F.length)return;const a=alvo(s.link),o=T(a.o);delete o.id;o.st={...(o.st||{})};o.ok={...(o.ok||{})};F.forEach(f=>{o.st[f]='ok';o.ok[f]=true});L.push(['purchases/'+a.id,o]);N.push([s.name,F[F.length-1]])});if(!L.length)return;
+entrando=true;try{noU++;let p;try{p=saveMany(L)}finally{noU--}await p;toast(N.length===1?`${N[0][0]} entrou na fatura de ${mesN(N[0][1])}`:`${N.length} assinaturas entraram na fatura`)}catch(e){/* sem internet: tenta de novo na próxima volta */}finally{setTimeout(()=>{entrando=false},5000)}}
+setInterval(entraSozinha,20000);setTimeout(entraSozinha,3000);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(entraSozinha,2500)});
+/* texto em Compras: em que dia ela entra. '' = não é assinatura, ou a pessoa desmarcou esse mês */
+function entraEm(p,f){const s=vence(p);if(!s||(p.st&&p.st[f]==='pend'))return'';const d=cobra(s,addM(f,-off(s)));return d>=hoje()?curto(d):''}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-as]');if(!t)return;if(t.dataset.as==='abre'){rolP=0;pac=null;verC=false;painel()}else{vencOpen=false;bellOpen=false;try{renderTop()}catch(x){}detalhe(t.dataset.as)}});
 /* a compra ou linha é cobrada por uma assinatura com preço programado? Aí o valor se muda por lá */
 const dona=l=>subs.find(s=>s.tipo==='mes'&&s.link&&chave(s.link)===chave(l)&&!morta(s));
-return{abrir:()=>{rolP=0;painel()},barra,avisos,porMes,vivas,prazo,prox,morta,valor,dona,detalhe,form,icone,entra,LADO}})();
+return{entraSozinha,faltaEntrar,entraEm,abrir:()=>{rolP=0;painel()},barra,avisos,porMes,vivas,prazo,prox,morta,valor,dona,detalhe,form,icone,entra,LADO}})();
 if(loaded.c&&loaded.p&&loaded.e&&loaded.o)rr();
