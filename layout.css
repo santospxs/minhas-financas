@@ -122,10 +122,13 @@ html[data-ap] .hero b{font-size:46px}
 html[data-ap] .top{position:sticky;top:0;z-index:26;padding-top:10px;padding-bottom:10px;margin-bottom:4px}
 html[data-ap] .top{top:8px}
 html[data-ap] .top::before{content:"";position:absolute;inset:0 16px;z-index:-1;border-radius:99px;background:color-mix(in srgb,var(--tx) 7%,transparent);-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),inset 0 1.5px 0 rgba(255,255,255,.35),0 12px 34px rgba(0,0,0,.28)}
-html[data-ap] .top{padding-left:26px;padding-right:26px}
+/* O cabeçalho tem sempre a mesma largura das colunas (o #app usa zoom --az; o cabeçalho não) */
+html[data-ap] .top{--mg:calc(16px*var(--az,1));padding-left:calc(var(--mg) + 10px);padding-right:calc(var(--mg) + 10px)}
+html[data-ap]:not(.nr) .top{max-width:calc(var(--mw)*var(--az,1))}
+html[data-ap]:not(.nr) .top::before{inset:0 var(--mg)}
 html[data-ap] #app{padding-top:14px}
 html[data-ap].nr .top{padding-left:18px;padding-right:18px}
-html[data-ap].nr .top::before{inset:0 8px}
+html[data-ap].nr .top::before{inset:0 calc(12px*var(--az,1))}
 html[data-ap] .top .ib{background:none}
 html[data-ap] .top .ib:hover{background:var(--soft)}
 html[data-ap] :is(.mdl,.menu,#upanel,.vwrap .vpan){background:color-mix(in srgb,#1b1c25 78%,transparent);-webkit-backdrop-filter:blur(44px) saturate(190%);backdrop-filter:blur(44px) saturate(190%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13),inset 0 1.5px 0 rgba(255,255,255,.3),0 40px 100px rgba(0,0,0,.5)}
