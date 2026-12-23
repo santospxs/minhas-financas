@@ -10,7 +10,7 @@ function txt(x){return x===undefined?'':JSON.stringify(x,function(k,v){return ob
 var igual=function(a,b){return txt(a)===txt(b)};
 
 /* campos que andam juntos: se cada aparelho mexeu num deles, a pessoa escolhe (ex.: um mudou o valor, o outro marcou como pago) */
-var GRUPOS={entries:[['value','paid','disc','late'],['date','month'],['pay','split'],['type','cat'],['prepay','for','card','cobre']],ovr:[['value','paid','disc','late'],['pay','split']],subs:[['normal','promo','v','pago'],['tipo','onde','host','modo'],['fim','fimMk']],purchases:[['total','pr','end','n','parcel','first','payoff','prepaid','card','date']]};
+var GRUPOS={entries:[['value','paid','disc','late'],['date','month'],['pay','split'],['type','cat'],['prepay','for','card','cobre']],ovr:[['value','paid','disc','late','ant'],['pay','split']],subs:[['normal','promo','v','pago'],['tipo','onde','host','modo'],['fim','fimMk']],purchases:[['total','pr','end','n','parcel','first','payoff','prepaid','card','date']]};
 /* diferença que não muda dinheiro: fica a deste aparelho, sem perguntar */
 var CALADO={ord:1,ic:1,kind:1,link:1,img:1,off:1,cont:1,key:1,lan:1};
 var IGUALADOS={ok:1,st:1};   /* {mês: situação}: junta mês a mês */
@@ -102,7 +102,7 @@ function unir(path,b,m,t){
 }
 
 /* ---------- a janela ---------- */
-var NOMES={normal:'Preço normal',promo:'Promoção',tipo:'Como paga',onde:'Onde cobra',host:'Dentro de',modo:'Como entra',v:'Preço',pago:'Quanto pagou',meses:'Duração',dia:'Dia da cobrança',fim:'Cancelada em',fimMk:'Para de cobrar em',pr:'Mudança de preço',ex:'Extras da conta',end:'Encerra em',desde:'Desde',quando:'Pago em',name:'Nome',value:'Valor',date:'Data',month:'Mês',cat:'Categoria',type:'Tipo',card:'Cartão',pay:'Pagamento',split:'Pagamento dividido',paid:'Situação',tags:'Tags',why:'Motivo',disc:'Desconto',late:'Juros de atraso',total:'Total',n:'Parcelas',parcel:'Valor da parcela',first:'Primeira fatura',ok:'Meses confirmados',st:'Meses pagos',payoff:'Quitação',prepaid:'Pago antes','for':'Fatura de',prepay:'Antecipado',pal:'Palavra',cobre:'Compras pagas',start:'Começo',end:'Fim'};
+var NOMES={normal:'Preço normal',promo:'Promoção',tipo:'Como paga',onde:'Onde cobra',host:'Dentro de',modo:'Como entra',v:'Preço',pago:'Quanto pagou',meses:'Duração',dia:'Dia da cobrança',fim:'Cancelada em',fimMk:'Para de cobrar em',pr:'Mudança de preço',ex:'Extras da conta',end:'Encerra em',desde:'Desde',quando:'Pago em',name:'Nome',value:'Valor',date:'Data',month:'Mês',cat:'Categoria',type:'Tipo',card:'Cartão',pay:'Pagamento',split:'Pagamento dividido',paid:'Situação',tags:'Tags',why:'Motivo',disc:'Desconto',late:'Juros de atraso',total:'Total',n:'Parcelas',parcel:'Valor da parcela',first:'Primeira fatura',ok:'Meses confirmados',st:'Meses pagos',payoff:'Quitação',prepaid:'Pago antes','for':'Fatura de',prepay:'Antecipado',pal:'Palavra',cobre:'Compras pagas',ant:'Coberta pelo antecipado',start:'Começo',end:'Fim'};
 var FORMA={pix:'Pix',debito:'Débito',dinheiro:'Dinheiro'};
 function valor(k,v,din,d,path,conf){
   if(k==='value'){if(v==null&&path&&path.indexOf('ovr/')===0){var r=((conf||cfg)||{model:[]}).model[+path.split('-').pop()];v=r&&r.value}return v==null?'automático':din(v)}

@@ -24,7 +24,9 @@ const IMG=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 const CORES=['#b3121d','#1f8f43','#c2540a','#1f6fb8','#2b3a55','#8a3fb8','#0f7f7a','#3b5bb5','#a3246b','#5b6170'];
 const letras=n=>{const w=String(n||'').trim().split(/\s+/).filter(Boolean);if(!w.length)return'+';const a=w[0].replace(/[^\p{L}\p{N}+]/gu,'');return(/\+$/.test(a)?a[0]+'+':w.length>1&&a.length>2?a[0]+(w[1][0]||''):a.slice(0,2)).toUpperCase()};
 const cor=n=>CORES[[...plano0(n)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7)%CORES.length];
-const icone=(o,s)=>o.img&&IMG.test(o.img)?`<i class="zic im" style="--s:${s}px"><img src="${o.img}" alt=""></i>`:`<i class="zic" style="--k:${o.cor||cor(o.name)};--s:${s}px">${o.svg||esc(letras(o.name))}</i>`;
+/* sem imagem própria: usa a que foi escolhida em Lançamentos ou Compras para a conta dela, ou a da palavra ("Uber") */
+const figura=o=>{if(o.img&&IMG.test(o.img))return o.img;if(!o.tipo||!o.name)return'';const a=o.link&&alvo(o.link),n=a&&icN(a.o.ic),x=(n&&n.a&&icDe(n.a))||icMaior(icApps.filter(z=>z.pal&&icTem(o.name,z.pal)));return x?x.img:''};
+const icone=(o,s)=>figura(o)?`<i class="zic im" style="--s:${s}px"><img src="${figura(o)}" alt=""></i>`:`<i class="zic" style="--k:${o.cor||cor(o.name)};--s:${s}px">${o.svg||esc(letras(o.name))}</i>`;
 const quad=(n,k)=>`<i class="zic" style="--k:${k};--s:38px">${icSvg(n)}</i>`;
 
 /* ---------- ligação com a compra ou a linha fixa ---------- */
@@ -34,8 +36,9 @@ function alvo(l){if(!l)return null;if(l.p){const o=purchases.find(p=>p.id===l.p)
 const ini=a=>a.t==='p'?(a.o.first||String(a.o.date||'').slice(0,7)):(a.o.start||''),base=a=>a.t==='p'?a.o.total:a.o.value;
 const preco=(a,k,sem)=>precoEm(a.o,base(a),k,sem);
 /* o mês já foi pago? (a fatura do cartão, ou a própria linha) */
-function pago(a,k){if(!KEYS.includes(k))return false;const m=month(k).model;if(a.t==='m'){const r=m[a.i];return!!(r&&r.paid)}const c=m.find(r=>r.card===a.o.card);if(c&&c.paid)return true;const r=inst(a.o,k);return!!(r&&r.paid)}
-const cartaoPago=(n,k)=>KEYS.includes(k)&&month(k).model.some(r=>r.card===n&&r.paid);
+function pago(a,k){if(!KEYS.includes(k))return false;const m=month(k).model;if(a.t==='m'){const r=m[a.i];return!!(r&&r.paid)}const c=m.find(r=>r.card===a.o.card);if(c&&c.paid&&!c.ant)return true;const r=inst(a.o,k);return!!(r&&r.paid)}
+/* fatura coberta só pelo antecipado (ant) ainda recebe cobrança nova */
+const cartaoPago=(n,k)=>KEYS.includes(k)&&month(k).model.some(r=>r.card===n&&r.paid&&!r.ant);
 /* primeiro mês, de hoje em diante, que ainda pode mudar */
 function livre(a){let k=mes0();for(let i=0;i<4&&pago(a,k);i++)k=addM(k,1);const s=ini(a);return s&&s>k?s:k}
 
@@ -58,12 +61,13 @@ const vivas=()=>subs.filter(s=>!morta(s)).sort((a,b)=>(a.ord||0)-(b.ord||0));
 
 /* ---------- contas que têm coisas dentro ---------- */
 const chave=h=>!h?'':h.s?'s:'+h.s:h.p?'p:'+h.p:'m:'+h.m;
+const ligaDe=a=>a.t==='p'?{p:a.id}:a.o.key?{m:a.o.key}:null;
 /* de quem é a cobrança que recebe o extra */
 function contaDe(h){if(!h)return null;if(h.s){const s=ach(h.s);return s?alvo(s.link):null}return alvo(h)}
 function valorConta(a,sem){if(!a)return null;const k=livre(a);if(a.t==='m'&&KEYS.includes(k)&&!sem){const r=month(k).model[a.i];if(r&&r.value!=null)return r.value}return preco(a,k,sem)}
 function conta(h){if(!h)return null;const s=h.s&&ach(h.s);if(h.s&&!s)return null;const a=contaDe(h);if(!s&&!a)return null;
 if(s)return{h,s,nome:s.name,ic:x=>icone(s,x),onde:s.tipo==='pago'?'Já paga':s.onde+', dia '+s.dia,v:s.tipo==='pago'?null:a?valorConta(a):valor(s,mes0())};
-const r=a.o,ctx={type:'Saída',card:r.card||'',cat:r.cat};let x={};try{const au=icAuto(a.nome,ctx);au.ctx=ctx;x=icResolve(r.ic,au)||{}}catch(e){}return{h,s:null,nome:a.nome,ic:z=>icone({name:a.nome,cor:x.c&&/^#[0-9a-f]{6}$/i.test(x.c)?x.c:'#5b6170',svg:x.i?icSvg(x.i):''},z),onde:a.t==='p'?r.card:'dia '+(r.day||1),v:valorConta(a)}}
+const r=a.o,ctx={type:'Saída',card:r.card||'',cat:r.cat};let x={};try{const au=icAuto(a.nome,ctx);au.ctx=ctx;x=icResolve(r.ic,au)||{}}catch(e){}const g=icApp(r.ic,a.nome,ligaDe(a),ctx);return{h,s:null,a,nome:a.nome,ic:z=>icone(g?{name:a.nome,img:g.img}:{name:a.nome,cor:x.c&&/^#[0-9a-f]{6}$/i.test(x.c)?x.c:'#5b6170',svg:x.i?icSvg(x.i):''},z),onde:a.t==='p'?r.card:'dia '+(r.day||1),v:valorConta(a)}}
 /* contas que podem receber algo dentro */
 function hospedes(eu){const L=[],us=new Set(),tem=new Set(vivas().filter(s=>s.host).map(s=>chave(s.host)));vivas().filter(s=>s.id!==eu&&s.tipo!=='dentro'&&!para(s)).forEach(s=>{L.push({h:{s:s.id},nome:s.name});if(s.link)us.add(chave(s.link))});
 (cfg.model||[]).forEach((r,i)=>{if(r.type!=='Saída'||r.card||r.cat==='Saldo mês anterior'||(r.end&&r.end<=mes0())||us.has('m:'+r.key))return;L.push({h:r.key?{m:r.key}:{mi:i},nome:r.name})});
@@ -98,12 +102,16 @@ const tiles=[`<div><i class="d" style="--k:${at.length?'#e5484d':'#34a853'}"></i
 if(A.length)tiles.push(`<button type="button" data-det="${esc(A[0].id)}"><i class="d" style="--k:#f0a020"></i><span><b>${esc(A[0].t)}</b>${A[1]?'E '+(A.length===2?esc(A[1].t):'mais '+(A.length-1)+' avisos'):esc(A[0].x)}</span></button>`);
 const pr=P.map(({s,z})=>`<button type="button" class="zcp" data-det="${esc(s.id)}">${icone(s,44)}<div class="x"><b>${esc(s.name)}</b><small>${z.n<0?'Venceu em '+curto(z.d):z.txt}</small>${barraP(z)}</div><div class="v">${z.n<0?'!':z.n}<small>${z.n<0?'renovou?':z.n===1?'dia':'dias'}</small></div></button>`).join('');
 const fc=gr.filter(g=>chave(g.c.h)!==pac),ult=fc.length%2?chave(fc[fc.length-1].c.h):'';/* sobrou um sozinho: ocupa a linha toda */
-const pk=gr.map(({c,f})=>{const k=chave(c.h),ab=pac===k;return `<div class="zpc${ab?' ab':k===ult?' lg':''}"><button type="button" class="zcp" data-pac="${esc(k)}" aria-expanded="${ab}">${c.ic(40)}<div class="x"><b>${esc(c.nome)}</b><small>${esc(c.onde)}</small></div>${ab?'':`<div class="zmi">${f.slice(0,5).map(s=>icone(s,28)).join('')}${f.length>5?`<em>+${f.length-5}</em>`:''}</div>`}<div class="v">${c.v==null?'':money(c.v)}</div></button>${ab?`<div class="zab">${f.map(s=>`<button type="button" data-det="${esc(s.id)}">${icone(s,44)}<span>${esc(s.name)}</span></button>`).join('')}<button type="button" data-inc="${esc(k)}"><i class="ad">+</i><span>Incluir</span></button></div>${c.s?`<button type="button" class="zlk" data-det="${esc(c.s.id)}">Ver ${esc(c.nome)} ›</button>`:''}`:''}</div>`}).join('');
+const pk=gr.map(({c,f})=>{const k=chave(c.h),ab=pac===k;return `<div class="zpc${ab?' ab':k===ult?' lg':''}"><button type="button" class="zcp" data-pac="${esc(k)}" aria-expanded="${ab}">${c.ic(40)}<div class="x"><b>${esc(c.nome)}</b><small>${esc(c.onde)}</small></div>${ab?'':`<div class="zmi">${f.slice(0,5).map(s=>icone(s,28)).join('')}${f.length>5?`<em>+${f.length-5}</em>`:''}</div>`}<div class="v">${c.v==null?'':money(c.v)}</div></button>${ab?`<div class="zab">${f.map(s=>`<button type="button" data-det="${esc(s.id)}">${icone(s,44)}<span>${esc(s.name)}</span></button>`).join('')}<button type="button" data-inc="${esc(k)}"><i class="ad">+</i><span>Incluir</span></button></div>${c.s?`<button type="button" class="zlk" data-det="${esc(c.s.id)}">Ver ${esc(c.nome)} ›</button>`:`<button type="button" class="zlk" data-ict="${esc(k)}">Trocar ícone de ${esc(c.nome)} ›</button>`}`:''}</div>`}).join('');
 const n=M.length,col=n<=7?Math.max(n,3):[7,6,5].sort((a,b)=>((a-n%a)%a)-((b-n%b)%b))[0];
 const td=M.map(s=>{const v=s.tipo==='dentro'?s.v:(prox(s)||{}).v;return `<button type="button" data-det="${esc(s.id)}">${icone(s,50)}<b>${esc(s.name)}</b><small>${v==null?'':money(v)}</small></button>`}).join('');
 const ca=C.length?`<button type="button" class="zlk c" data-vc aria-expanded="${verC}">Canceladas (${C.length}) ${verC?'▴':'▾'}</button>${verC?`<div class="zcl">${C.map(s=>`<button type="button" class="zcp" data-det="${esc(s.id)}">${icone(s,34)}<div class="x"><b>${esc(s.name)}</b><small>${s.tipo==='pago'?'Acabou em '+curto(prazo(s).d):s.fim?'Cancelada em '+curto(s.fim):'Encerrada em '+mesN(para(s)||mes0())}</small></div><div class="v">›</div></button>`).join('')}</div>`:''}`:'';
 janela('Assinaturas','<button type="button" class="zsb" data-nova>+ Nova</button>',`<div class="zav${tiles.length<2?' um':''}">${tiles.join('')}</div>${pr?secao('Com prazo',P.length>1?'acaba primeiro na frente':'')+`<div class="zdg">${pr}</div>`:''}${pk?secao('Pacotes','toque para abrir')+`<div class="zdg zpk">${pk}</div>`:''}${td?secao('Todo mês',pl(n,'assinatura','assinaturas'))+`<div class="zap" style="--c:${col}">${td}</div>`:''}${ca}`,880,null,(w,close,d)=>{d.dataset.v='painel';d.scrollTop=rolP;
-w.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const x=t.dataset;if(x.det)detalhe(x.det);else if(x.pac){pac=pac===x.pac?null:x.pac;painel()}else if(x.inc){const g=G.get(x.inc);form(null,{tipo:'dentro',host:g.c.h,modo:g.f[0].modo})}else if(x.nova!=null)form(null);else if(x.vc!=null){verC=!verC;painel()}})})}
+w.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const x=t.dataset;if(x.det)detalhe(x.det);else if(x.pac){pac=pac===x.pac?null:x.pac;painel()}else if(x.ict)trocaIc(G.get(x.ict).c.a);else if(x.inc){const g=G.get(x.inc);form(null,{tipo:'dentro',host:g.c.h,modo:g.f[0].modo})}else if(x.nova!=null)form(null);else if(x.vc!=null){verC=!verC;painel()}})})}
+/* conta principal que não é assinatura (linha fixa ou compra): troca o ícone por aqui, igual em Lançamentos */
+function trocaIc(a){const r=a.o,ctx={type:'Saída',card:r.card||'',cat:r.cat},st={ic:r.ic||null,liga:ligaDe(a)};
+janela('Ícone de '+a.nome,'','<div class="zit"></div><div class="zer" role="alert" hidden></div><button type="button" class="btn pri zgo" data-s>Salvar</button>',480,painel,w=>{const h=w.querySelector('.zit');h.id='icp';icPicker(h,st,()=>a.nome,()=>ctx);h.querySelector('.icv').click();
+w.querySelector('[data-s]').onclick=async e=>{const b=e.currentTarget;if(b.disabled)return;b.disabled=true;b.textContent='Salvando…';try{await icGrava(st,a.nome,st.liga,ctx);const ni=icN(st.ic),v=alvo(a.t==='p'?{p:a.id}:{m:r.key});if(v&&JSON.stringify(ni)!==JSON.stringify(icN(v.o.ic))){const poe=o=>{if(ni)o.ic=ni;else delete o.ic};if(v.t==='m')await saveCfgPatch(c=>poe(c.model[v.i]));else{const o=T(v.o);delete o.id;poe(o);await save('purchases/'+v.id,o)}}bump();rr();painel()}catch(x){b.disabled=false;b.textContent='Salvar';erro(w,'Não salvou. Confira a internet e tente de novo.')}}})}
 function vazio(){janela('Assinaturas','',`<div class="zvz"><div class="l">${quad('card','#2E8B57')}<span><b>Todo mês</b>O que é cobrado direto no cartão ou no Pix</span></div><div class="l">${quad('package','#7F63D6')}<span><b>Dentro de outra conta</b>O que vem junto, sem contar duas vezes</span></div><div class="l">${quad('ticket','#E8890C')}<span><b>Já paguei adiantado</b>Até quando vale e quando renova</span></div></div><button type="button" class="btn pri zgo" data-nova>Cadastrar a primeira</button>`,480,null,(w,c,d)=>{d.dataset.v='painel';w.querySelector('[data-nova]').onclick=()=>form(null)})}
 
 /* ---------- detalhe ---------- */

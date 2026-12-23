@@ -14,7 +14,10 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 let hideV=false;try{hideV=localStorage.getItem('hv')==='1'}catch(e){}
 const BRL=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const money=v=>(v==null||isNaN(v))?'—':hideV?'R$ ••••':BRL.format(Math.round(v*100)/100);
-const num=s=>{s=String(s==null?'':s).trim();if(!s)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const v=parseFloat(s);return isNaN(v)?null:v};
+/* valor digitado. "1.500" (ponto de milhar, sem vírgula) é mil e quinhentos; "12.5" e "1234.56" continuam com casas decimais; duas vírgulas não é número */
+const num=s=>{if(typeof s==='number')return isFinite(s)?s:null;s=String(s==null?'':s).trim().replace(/^R\$\s*/i,'');if(!s||(s.match(/,/g)||[]).length>1)return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const v=parseFloat(s);return isNaN(v)?null:v};
+/* valor dentro de um campo: 173.7 -> "173,70"; 100 -> "100" */
+const noCampo=v=>v==null||v===''||isNaN(v)?'':(x=>Number.isInteger(x)?String(x):x.toFixed(2).replace('.',','))(Math.round(v*100)/100);
 const ym=k=>k.split('-').map(Number);
 const diff=(a,b)=>{const[x,y]=ym(a),[p,q]=ym(b);return(p-x)*12+q-y};
 const sd=iso=>{if(!iso)return'';const[y,m,d]=iso.split('-').map(Number);return d+' '+MN[m-1]};

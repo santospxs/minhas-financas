@@ -324,7 +324,7 @@ m.items.forEach(x=>{if(x.p.n!==0||x.pending||!x.p.date)return;const dd=Math.min(
 function calHtml(){const mk=calMk,i=KEYS.indexOf(mk),[Y,M]=ym(mk);const ev=calEvents(mk);const first=new Date(Y,M-1,1).getDay(),dim=new Date(Y,M,0).getDate();const t=todayIso();const mob=isMob();if(mob&&!(calSel&&calSel.slice(0,7)===mk))calSel=t.slice(0,7)===mk?t:mk+'-01';
 const arr=[];for(let q=0;q<first;q++)arr.push('<i class="cx"></i>');
 for(let d=1;d<=dim;d++){const iso=mk+'-'+pad2(d);const L=ev[iso]||[];const late=L.some(x=>!x.paid&&iso<t);
-arr.push(`<button type="button" class="cd ${iso===t?'today':''} ${iso===calSel?'sel':''} ${L.length?'has':''}" data-cd="${iso}"><span class="cn">${d}</span><span class="cch">${L.slice(0,2).map(x=>`<span class="cc ${x.paid?'pd':''}" style="background:${CALC[x.t]}">${esc(x.t==='card'?x.name.replace(/^Cartão\s+/,''):x.name)}</span>`).join('')}${L.length>2?`<span class="cm">+${L.length-2}</span>`:''}</span><span class="cdt">${L.slice(0,4).map(x=>`<i class="${x.paid?'pd':''}" style="background:${CALC[x.t]}"></i>`).join('')}</span>${late?'<b class="cl">!</b>':''}</button>`)}
+arr.push(`<button type="button" class="cd ${iso===t?'today':''} ${iso===calSel?'sel':''} ${L.length?'has':''}" data-cd="${iso}"><span class="cn">${d}</span><span class="cch">${L.slice(0,2).map(x=>`<span class="cc ${x.paid?'pd':''}" style="--k:${CALC[x.t]}">${esc(x.t==='card'?x.name.replace(/^Cartão\s+/,''):x.name)}</span>`).join('')}${L.length>2?`<span class="cm">+${L.length-2}</span>`:''}</span><span class="cdt">${L.slice(0,4).map(x=>`<i class="${x.paid?'pd':''}" style="background:${CALC[x.t]}"></i>`).join('')}</span>${late?'<b class="cl">!</b>':''}</button>`)}
 while(arr.length%7)arr.push('<i class="cx"></i>');const wk=Math.floor((first+(+(calSel||mk+'-01').slice(8,10))-1)/7);const cells=(mob&&!calFull)?arr.slice(wk*7,wk*7+7).join(''):arr.join('');
 const fbar=mob?`<div class="cfull">${calFull?'':'<button type="button" class="btn sm2" data-cw="-1" aria-label="Semana anterior">‹</button>'}<button type="button" class="btn sm2" data-cf="${calFull?0:1}">${calFull?'Ver só a semana ▴':'Ver mês inteiro ▾'}</button>${calFull?'':'<button type="button" class="btn sm2" data-cw="1" aria-label="Próxima semana">›</button>'}</div>`:'';
 const sel=ev[calSel]||[];const lab={card:'Fatura de cartão',fix:'Conta fixa',sub:'Assinatura',out:'A pagar'};
@@ -399,9 +399,9 @@ function payRowModal(r){const mk=KEYS[cur];const base=dsR(r.auto!=null?r.auto:(r
 const S={md:'d',pay:r.pay||null,ref:refs[0]||null,mark:true};
 const mdl=`<h3>Pagar ${esc(r.name)}</h3><div class="hint" id="dsub" style="margin:-2px 0 8px"></div><div class="stab" id="dsmd" style="display:flex;margin:0 0 12px">${[['c','Valor cheio'],['d','Com desconto'],['a','Outro mês (antecipar)']].map(x=>`<button type="button" data-md="${x[0]}" style="flex:1 1 auto">${x[1]}</button>`).join('')}</div><div id="dsb"></div><div class="hint" style="margin:10px 0 4px">Como foi pago</div><div id="pay"></div>`;
 modal(mdl,async m=>{const paid=num((m.querySelector('#dq')||{}).value);
-if(S.md==='c'){const o={...(ovr[r.id]||{}),paid:true};if(S.pay)o.pay=S.pay;else delete o.pay;await save('ovr/'+r.id,o);return}
+if(S.md==='c'){const o={...(ovr[r.id]||{}),paid:true};delete o.ant;if(S.pay)o.pay=S.pay;else delete o.pay;await save('ovr/'+r.id,o);return}
 if(paid==null||paid<0){alert2(m,'Digite quanto você pagou.');return false}
-if(S.md==='d'){const o={...(ovr[r.id]||{}),paid:true,value:dsR(paid)};const d=dsR(base-paid);if(Math.abs(d)>0.004)o.disc=d;else delete o.disc;if(S.pay)o.pay=S.pay;else delete o.pay;await save('ovr/'+r.id,o);return}
+if(S.md==='d'){const o={...(ovr[r.id]||{}),paid:true,value:dsR(paid)};delete o.ant;const d=dsR(base-paid);if(Math.abs(d)>0.004)o.disc=d;else delete o.disc;if(S.pay)o.pay=S.pay;else delete o.pay;await save('ovr/'+r.id,o);return}
 if(!S.ref){alert2(m,'Escolha o mês.');return false}
 const rr=dsRowAt(S.ref,r);const b2=dsR(rr?(rr.auto!=null?rr.auto:rr.value||0):0);const d2=dsR(b2-paid);if(paid>b2+0.004){alert2(m,'O valor pago é maior que a parcela de '+MNo(S.ref)+' ('+money(b2)+').');return false}
 const td=todayIso();const doc={month:mk,date:td.slice(0,7)===mk?td:mk+'-01',name:'Pagamento antecipado '+r.card,type:'Saída',cat:'Despesas Extras',card:r.card,value:dsR(paid),paid:true,ord:Date.now(),link:null,kind:null,pay:S.pay||null,prepay:true,for:S.ref};if(d2>0.004)doc.disc=d2;
@@ -426,7 +426,7 @@ paint()})}
 async function dsMarkRow(doc,eid){const ref=doc.for;if(!ref||!doc.card)return;const idx=cfg.model.findIndex(x=>x.card===doc.card);if(idx<0)return;
 const c=month(ref).cards.find(x=>x.name===doc.card);const ja=(entries.find(x=>x.id===eid)?0:(doc.value||0)+(doc.disc>0?doc.disc:0));
 if(!c||c.pagoAntes+ja<c.fatura-0.005){setTimeout(()=>toast('Não marquei a fatura de '+MNo(ref)+': ainda falta cobrir parte dela.'),2500);return}
-const key=ref+'-'+idx;await save('ovr/'+key,{...(ovr[key]||{}),paid:true})}
+const key=ref+'-'+idx;await save('ovr/'+key,{...(ovr[key]||{}),paid:true,ant:true})}
 function dsEntryWire(m,isPreM,e){if(!isPreM)return;const q=s=>m.querySelector(s);const ds=q('#ds');if(!ds)return;
 const upd=()=>{const v=num((q('#v')||{}).value),d=num(ds.value),k=(q('#k')||{}).value,pf=(q('#pf')||{}).value;const o=q('#dsr');if(!o)return;
 if(d!=null&&d>0&&v!=null){o.textContent='Cobre '+money(v+d)+(pf?' da fatura de '+MNo(pf):'')+' (pago '+money(v)+' + desconto '+money(d)+')'}else o.textContent=''};

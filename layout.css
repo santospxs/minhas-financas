@@ -46,7 +46,7 @@ html[data-ap] .cchips button.on{background:var(--ac)}
 html[data-ap] .pie svg{width:112px;height:112px;-webkit-mask:radial-gradient(circle closest-side,transparent 66%,#000 67%);mask:radial-gradient(circle closest-side,transparent 66%,#000 67%)}
 html[data-ap] .pie svg text{display:none}
 html[data-ap] .bkpill{background:var(--soft);color:var(--tx2)}
-html[data-ap] .bkpill button{color:var(--ac)}
+html[data-ap] .bkpill button{color:var(--ac)}html[data-ap][data-mode=dark] .bkpill button{color:#6db4ff}
 html[data-ap] .tgl.on{background:#34c759}
 html[data-ap] .warn,html[data-ap] .latebar{border-radius:14px}
 /* ===== Cores dos quadrados ===== */
@@ -166,7 +166,7 @@ html[data-ap] #app .hero b{font-size:35px}
 html[data-ap] #app .hbtn{top:12px;right:14px}
 html[data-ap][data-ap] #app .hero:not(.neg){background:linear-gradient(150deg,#2f9e46,#176b2c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1.5px 0 rgba(255,255,255,.35);color:#fff}
 html[data-ap][data-ap] #app .hero:not(.neg) :is(b,small,.hbtn){color:#fff}
-html[data-ap][data-ap] #app .hero:not(.neg) .atg button{background:rgba(255,255,255,.2);color:#fff}
+html[data-ap][data-ap] #app .hero:not(.neg) .atg button{background:rgba(0,0,0,.2);color:#fff}
 /* ===== Lançamentos: etiquetas de volta ===== */
 .row .meta{gap:4px 5px!important}
 .row .meta .chip,.row .meta .tag{height:20px;box-sizing:border-box;line-height:1;display:inline-flex;align-items:center}
@@ -359,7 +359,7 @@ html[data-ap] #app :is(.tile small,.fut>div){color:color-mix(in srgb,var(--k) 16
 html[data-ap] #app .hero:not(.neg){background:radial-gradient(120% 90% at 0 0,rgba(255,255,255,var(--sh)),transparent 55%),linear-gradient(150deg,var(--ha),var(--hb))!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),inset 0 1.5px 0 rgba(255,255,255,var(--gl)),0 10px 28px color-mix(in srgb,var(--hb) var(--gs),transparent)!important;color:#fff}
 html[data-ap] #app .hero.neg{background:linear-gradient(150deg,#d9473f,#8f1f1b)!important}
 html[data-ap] #app .hero :is(b,small,.hbtn){color:#fff!important}
-html[data-ap] #app .hero .atg button{background:rgba(255,255,255,.2);color:#fff}
+html[data-ap] #app .hero .atg button{background:rgba(0,0,0,.2);color:#fff}
 /* ===== Estilos: a mesma identidade, muda só o material ===== */
 html{--gb:#0e1016;--g1:58%;--g2:20%;--h1:34%;--h2:10%;--gl:.36;--gs:16%;--sh:.24;--ha:#35ab4d;--hb:#14632a;--tl:#fff}
 html[data-st=m]{--gb:#171d25;--g1:58%;--g2:36%;--h1:36%;--h2:20%;--gl:.2;--gs:0%;--sh:.13;--ha:#37983f;--hb:#22681f}
@@ -784,7 +784,7 @@ html.nr .nl :is(.ncat,.pmrow){gap:7px}
 }
 html.nr[data-ap] #tabs{background:color-mix(in srgb,#14151d 78%,transparent)!important}
 html.nr[data-ap]:not([data-mode=dark]) #tabs{background:rgba(255,255,255,.8)!important}
-html.nr[data-ap] #tabs button:not(.on){color:color-mix(in srgb,var(--tx) 82%,transparent)}
+html.nr[data-ap]:not([data-mode=dark]) #tabs button.on{color:color-mix(in srgb,var(--ac) 78%,#000)}html.nr[data-ap] #tabs button:not(.on){color:color-mix(in srgb,var(--tx) 82%,transparent)}
 html:not([data-mode=dark]) .nph .mr u{--q:color-mix(in srgb,var(--p) 42%,#fff);background:var(--q);box-shadow:-2px 0 0 var(--q),2px 0 0 var(--q)}
 html[data-ap][data-st=o]:not([data-mode=dark]) body::before{opacity:0!important}
 html:not([data-mode=dark]) .pv.o{background:#d6e2ee!important}

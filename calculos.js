@@ -41,7 +41,7 @@ else if(m.card){const c=cards.find(x=>x.name===m.card);auto=c?Math.max(0,c.fatur
 else auto=fora(m,mk)?null:(m.value==null&&!m.pr?null:precoEm(m,m.value==null?null:m.value,mk));
 const value=o.value!=null?o.value:auto;
 const day=o.date?o.date:mk+'-'+String(Math.min(m.day||1,dim)).padStart(2,'0');
-return{kind:'model',idx,id:mk+'-'+idx,name:m.name,type:m.type,cat:m.cat,card:m.card||'',date:day,value,auto,over:o.value!=null,pay:o.pay,ended:fora(m,mk),off:(fora(m,mk)&&value==null)||undefined,late:o.late||null,split:(m.cat==='Saldo mês anterior'&&o.split)||null,omk:mk,pre:(m.card&&(cards.find(x=>x.name===m.card)||{}).pre)||[],fat:m.card?((cards.find(x=>x.name===m.card)||{}).fatura):null,paid:o.paid!=null?!!o.paid:m.cat==='Saldo mês anterior'}});
+return{kind:'model',idx,id:mk+'-'+idx,name:m.name,type:m.type,cat:m.cat,card:m.card||'',date:day,value,auto,over:o.value!=null,pay:o.pay,ant:(o.ant&&m.card&&o.value==null)||undefined,ended:fora(m,mk),off:(fora(m,mk)&&value==null)||undefined,late:o.late||null,split:(m.cat==='Saldo mês anterior'&&o.split)||null,omk:mk,pre:(m.card&&(cards.find(x=>x.name===m.card)||{}).pre)||[],fat:m.card?((cards.find(x=>x.name===m.card)||{}).fatura):null,paid:o.paid!=null?!!o.paid&&!(o.ant&&m.card&&o.value==null&&auto>0.004):m.cat==='Saldo mês anterior'}});/* ant: marcada sozinha porque o antecipado cobriu tudo; se depois entrou compra nova na fatura, ela volta a ficar em aberto */
 cards.forEach(c=>{c.aPagar=Math.max(0,c.fatura-c.pagoAntes);
 const fp=model.some(r=>r.card===c.name&&r.paid);
 c.livre=c.limit==null?null:c.limit-(c.saldo-(fp?c.fatura:c.pagoAntes));

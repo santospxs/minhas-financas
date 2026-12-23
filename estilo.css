@@ -272,7 +272,7 @@ html.nr .yt{display:none}html.nr .ym{display:block}.yhl{display:flex;gap:6px;fle
 .cwk,.cgd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.cwk{font-size:10px;color:var(--tx2);text-align:center;margin-bottom:3px}
 .cd{position:relative;min-height:62px;border:1px solid var(--bd);border-radius:9px;background:var(--card);color:var(--tx);padding:3px;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px;overflow:hidden}
 .cd .cn{font-size:11px;color:var(--tx2)}.cd.today{outline:2px solid var(--ac)}.cd.sel{background:var(--soft);border-color:var(--ac)}
-.cch{display:flex;flex-direction:column;gap:2px}.cc{font-size:9.5px;line-height:1.35;color:#fff;border-radius:4px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cc.pd,.cdt i.pd{opacity:.4}.cm{font-size:9.5px;color:var(--tx2)}
+.cch{display:flex;flex-direction:column;gap:2px}.cc{font-size:9.5px;line-height:1.35;color:#fff;background:var(--k);border-radius:4px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cc.pd{background:color-mix(in srgb,var(--k) 26%,transparent);color:var(--tx)}.cdt i.pd{opacity:.4}.cm{font-size:9.5px;color:var(--tx2)}
 .cdt{display:none;gap:3px;flex-wrap:wrap}.cdt i{width:7px;height:7px;border-radius:50%}.cd .cl{position:absolute;top:2px;right:4px;color:#E24B4A;font-size:11px}
 .cx{min-height:1px}.cdh{font-weight:600;margin:12px 0 4px;text-transform:capitalize}
 .cdi{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--tx);font:inherit;padding:8px 2px;cursor:pointer}.cdi>i{margin:0;flex:none}.cdi .gn{flex:1}
@@ -286,7 +286,7 @@ html.nr .cd{min-height:44px}html.nr .cch{display:none}html.nr .cdt{display:flex}
 /* ===== v1.6.0 celular (só telas de até 640 px com layout de celular; o PC não muda) ===== */
 #bell,#more,#bellmenu,#moremenu{display:none}
 #bell .tdot,#more .tdot{display:none;position:absolute;top:-3px;right:-3px;min-width:16px;height:16px;border-radius:8px;background:#E24B4A;color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center;padding:0 3px}
-#bell.has .tdot,#more.has .tdot{display:block}#bell.has:not(.late) .tdot{background:#EF9F27}
+#bell.has .tdot,#more.has .tdot{display:block}#bell.has:not(.late) .tdot{background:#EF9F27;color:#1a1a18}
 #bell svg,#more svg{display:block}
 @media (max-width:640px){
 html.nr #bell,html.nr #more{display:inline-flex;align-items:center;justify-content:center}
