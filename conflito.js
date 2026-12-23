@@ -102,13 +102,13 @@ function unir(path,b,m,t){
 }
 
 /* ---------- a janela ---------- */
-var NOMES={normal:'Preço normal',promo:'Promoção',tipo:'Como paga',onde:'Onde cobra',host:'Dentro de',modo:'Como entra',v:'Preço',pago:'Quanto pagou',meses:'Duração',dia:'Dia da cobrança',fim:'Cancelada em',fimMk:'Para de cobrar em',pr:'Mudança de preço',ex:'Extras da conta',end:'Encerra em',desde:'Desde',quando:'Pago em',name:'Nome',value:'Valor',date:'Data',month:'Mês',cat:'Categoria',type:'Tipo',card:'Cartão',pay:'Pagamento',split:'Pagamento dividido',paid:'Situação',tags:'Tags',why:'Motivo',disc:'Desconto',late:'Juros de atraso',total:'Total',n:'Parcelas',parcel:'Valor da parcela',first:'Primeira fatura',ok:'Meses confirmados',st:'Meses pagos',payoff:'Quitação',prepaid:'Pago antes','for':'Fatura de',prepay:'Antecipado',pal:'Palavra',cobre:'Compras pagas',ant:'Coberta pelo antecipado',start:'Começo',end:'Fim'};
+var NOMES={normal:'Preço normal',promo:'Promoção',tipo:'Como paga',onde:'Onde cobra',host:'Dentro de',modo:'Como entra',v:'Preço',pago:'Quanto pagou',cheio:'Preço sem desconto',meses:'Duração',dia:'Dia da cobrança',fim:'Cancelada em',fimMk:'Para de cobrar em',pr:'Mudança de preço',ex:'Extras da conta',end:'Encerra em',desde:'Desde',quando:'Pago em',name:'Nome',value:'Valor',date:'Data',month:'Mês',cat:'Categoria',type:'Tipo',card:'Cartão',pay:'Pagamento',split:'Pagamento dividido',paid:'Situação',tags:'Tags',why:'Motivo',disc:'Desconto',late:'Juros de atraso',total:'Total',n:'Parcelas',parcel:'Valor da parcela',first:'Primeira fatura',ok:'Meses confirmados',st:'Meses pagos',payoff:'Quitação',prepaid:'Pago antes','for':'Fatura de',prepay:'Antecipado',pal:'Palavra',cobre:'Compras pagas',ant:'Coberta pelo antecipado',start:'Começo',end:'Fim'};
 var FORMA={pix:'Pix',debito:'Débito',dinheiro:'Dinheiro'};
 function valor(k,v,din,d,path,conf){
   if(k==='value'){if(v==null&&path&&path.indexOf('ovr/')===0){var r=((conf||cfg)||{model:[]}).model[+path.split('-').pop()];v=r&&r.value}return v==null?'automático':din(v)}
   if(k==='paid')return v?'Pago':'A pagar';
   if(v==null||v==='')return '—';
-  if(k==='normal'||k==='v'||k==='pago')return din(v);if(k==='tipo')return{mes:'Todo mês',dentro:'Dentro de outra conta',pago:'Já paguei adiantado'}[v]||String(v);if(k==='modo')return v==='pacote'?'Pacote fechado':'Extra';if(k==='meses')return v+(v===1?' mês':' meses');
+  if(k==='normal'||k==='v'||k==='pago'||k==='cheio')return din(v);if(k==='tipo')return{mes:'Todo mês',dentro:'Dentro de outra conta',pago:'Já paguei adiantado'}[v]||String(v);if(k==='modo')return v==='pacote'?'Pacote fechado':'Extra';if(k==='meses')return v+(v===1?' mês':' meses');
   if(k==='promo')return din(v.v)+' por '+v.meses+(v.meses===1?' mês':' meses');if(k==='host')return 'outra conta';if(k==='fim'||k==='quando')return sd(v);if(k==='fimMk'||k==='desde')k='month';
   if(k==='pr')return v.map(function(x){return din(x.v)+' desde '+MN[+x.de.slice(5)-1].toLowerCase()}).join(', ')||'—';if(k==='ex')return v.map(function(x){return din(x.v)}).join(' + ')||'—';
   if(k==='total'||k==='parcel'||k==='disc')return din(v);
