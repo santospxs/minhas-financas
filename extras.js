@@ -62,7 +62,7 @@ ${more?`<div class="fl-l">Conta</div>${ch('acc','','Todas')}${bOrder().map(b=>ch
 <div class="flf"><span>${rows.length} ${rows.length===1?'lançamento':'lançamentos'}</span><button type="button" data-a="flclr">Limpar filtros</button></div></div>`}
 /* Compras e empréstimos: pesquisa e filtro (nome, situação neste mês, tipo) */
 function bfMatch(x,fpd){const p=x.p;if(bf.tag&&!tgHas(p.tags,bf.tag))return false;if(bf.q){const q=norm(bf.q);if(!norm(p.name).includes(q))return false}
-if(bf.sit){const ip=!!(x.paid||(fpd&&fpd.has&&fpd.has(p.card)));if(bf.sit==='paid'&&!ip)return false;if(bf.sit==='open'&&ip)return false}
+if(bf.sit){const ip=!!(x.paid||(fpd&&fpd.has&&(fpd.has(p.card)||(!x.pending&&fpd.cob&&fpd.cob(p)))));if(bf.sit==='paid'&&!ip)return false;if(bf.sit==='open'&&ip)return false}
 if(bf.tipo){const n=+p.n||0;if(bf.tipo==='parc'&&!(n>1))return false;if(bf.tipo==='mens'&&n!==0)return false;if(bf.tipo==='vista'&&n!==1)return false}return true}
 function bfPanelsHtml(cnt){const ch=(g,v,l)=>`<button type="button" class="fc ${(bf[g]||'')===v?'on':''}" data-a="bf" data-g="${g}" data-id="${esc(v)}">${esc(l)}</button>`;let h='';
 const ft=`<div class="flf"><span>${cnt} ${cnt===1?'item':'itens'}</span><button type="button" data-a="bfclr">Limpar</button></div>`;
@@ -381,7 +381,7 @@ const par=f.parentNode;const old=[q('.vdr'),tsel.closest('.two')].filter(Boolean
 const seg=document.createElement('div');seg.className='tseg';seg.innerHTML=['Saída','Entrada','Transferência'].map(t=>`<button type="button" data-ty="${t}">${t==='Transferência'?'Transf.':t}</button>`).join('');
 const row2=document.createElement('div');row2.className='two';row2.appendChild(dl);row2.appendChild(cw);
 const grp=(id,title,nodes,open)=>{const d=document.createElement('div');d.className='mgrp'+(open?' on':'');d.dataset.g=id;d.innerHTML=`<button type="button" class="mgh"><span>${title}</span><i>▸</i></button><div class="mgb"></div>`;const b=d.querySelector('.mgb');nodes.forEach(n=>n&&b.appendChild(n));return d};
-const g1=grp('t','Tags e motivo',[tw,wl],!!((e.tags&&e.tags.length)||e.why));const g2=grp('p','Cartão, pagamento e conta',[nrw,prw,q('#dsw'),payw],!!(isPreM||e.card||(e.id&&e.pay)));
+const g1=grp('t','Tags e motivo',[tw,wl],!!((e.tags&&e.tags.length)||e.why));const g2=grp('p','Cartão, pagamento e conta',[nrw,prw,q('#cbw'),q('#dsw'),payw],!!(isPreM||e.card||(e.id&&e.pay)));
 const ref=par.querySelector(':scope>.btns')||null;const ord=[seg,vl,f,icp,row2,trw,pd,g1,g2,q('#del')];ord.forEach(n=>{if(n)par.insertBefore(n,ref&&ref.parentNode===par?ref:null)});{const hid=document.createElement('div');hid.style.display='none';hid.appendChild(tsel.closest('label'));par.appendChild(hid)}old.forEach(o=>o.remove());
 const mark=()=>{seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.ty===tsel.value));g2.style.display=tsel.value==='Transferência'?'none':''};
 seg.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;tsel.value=b.dataset.ty;tsel.dispatchEvent(new Event('change',{bubbles:true}));mark()});tsel.addEventListener('change',mark);mark();
@@ -405,6 +405,7 @@ if(S.md==='d'){const o={...(ovr[r.id]||{}),paid:true,value:dsR(paid)};const d=ds
 if(!S.ref){alert2(m,'Escolha o mês.');return false}
 const rr=dsRowAt(S.ref,r);const b2=dsR(rr?(rr.auto!=null?rr.auto:rr.value||0):0);const d2=dsR(b2-paid);if(paid>b2+0.004){alert2(m,'O valor pago é maior que a parcela de '+MNo(S.ref)+' ('+money(b2)+').');return false}
 const td=todayIso();const doc={month:mk,date:td.slice(0,7)===mk?td:mk+'-01',name:'Pagamento antecipado '+r.card,type:'Saída',cat:'Despesas Extras',card:r.card,value:dsR(paid),paid:true,ord:Date.now(),link:null,kind:null,pay:S.pay||null,prepay:true,for:S.ref};if(d2>0.004)doc.disc=d2;
+const cb=cobAbertas(r.card,S.ref);if(cb.length)doc.cobre=cb.map(x=>x.id);
 const eid=uid();await save('entries/'+eid,doc);if(S.mark)await dsMarkRow({...doc,card:r.card},eid)},
 (m,close)=>{const q=s=>m.querySelector(s);const wp=wirePay(m,S);m.querySelector('#ms').textContent='Marcar como paga';
 const paint=()=>{q('#dsmd').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.md===S.md));
@@ -444,15 +445,38 @@ L.sort((a,b)=>a.d<b.d?-1:1);return{L,tot:dsR(L.reduce((s,x)=>s+x.disc,0))}}
 function dsList(y,fm){const D=dsYear(y);if(!D.L.length)return '<div class="hint">Nenhum pagamento com desconto em '+y+'. Quando você pagar uma parcela com desconto, ele aparece aqui.</div>';
 return D.L.map(x=>`<div class="pjr"><span><span class="chip">${+x.d.slice(8,10)} ${MN[+x.d.slice(5,7)-1]}</span> ${esc(x.n)}<br><span class="hint" style="margin:0">pagou ${fm(x.pago)} de ${fm(x.pago+x.disc)}</span></span><b style="color:var(--pos)">${fm(x.disc)}</b></div>`).join('')}
 
+/* ===== compras pagas num antecipado: o lançamento guarda `cobre` (lista de compras, opcional). Serve só para marcar na tela: nenhuma conta usa ===== */
+function cobertas(mk,menos){const M=new Map();entries.forEach(e=>{if(e.paid&&e.id!==menos&&Array.isArray(e.cobre)&&isPre(e)&&preFor(e)===mk)e.cobre.forEach(id=>{const a=M.get(id);if(!a||String(e.date)<a.date)M.set(id,{id:e.id,date:String(e.date||e.month+'-01'),card:e.card})})});return M}
+/* compras da fatura que ainda não foram marcadas em outro pagamento, da mais antiga para a mais nova */
+function cobAbertas(card,ref,menos){if(!card||!KEYS.includes(ref))return[];const c=cobertas(ref,menos);return month(ref).items.filter(x=>x.p.card===card&&!x.pending&&!x.paid&&x.value>0.004&&(c.get(x.p.id)||{}).card!==card).map(x=>({id:x.p.id,n:x.p.name,d:x.p.date,o:x.p.ord!=null?x.p.ord:1e15,v:dsR(x.value)})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:a.o-b.o)}
+/* quanto já foi pago antes nessa fatura e ainda não está ligado a compra nenhuma */
+function cobSobra(card,ref,menos,ate){let t=0;entries.forEach(e=>{if(e.paid&&e.id!==menos&&e.card===card&&isPre(e)&&preFor(e)===ref&&(!ate||String(e.date)<=ate))t+=(e.value||0)+(e.disc>0?e.disc:0)});
+const c=cobertas(ref,menos);month(ref).items.forEach(x=>{if(x.p.card===card&&!x.pending&&!x.paid&&(c.get(x.p.id)||{}).card===card)t-=x.value});return dsR(Math.max(0,t))}
+const cobSoma=(L,S)=>dsR(L.reduce((a,x)=>a+(S.has(x.id)?x.v:0),0)),cobN=n=>n+(n===1?' compra paga':' compras pagas');
+function cobLista(L,S,tit){const tudo=L.every(x=>S.has(x.id));return `<div class="cbt"><span>${tit||'Quais compras você pagou?'}</span><button type="button" data-cbt="1">${tudo?'Desmarcar todas':'Marcar todas'}</button></div><div class="cbl">${L.map(x=>{const o=S.has(x.id);return `<button type="button" data-cb="${esc(x.id)}" role="checkbox" aria-checked="${o}"><i class="chk ${o?'on':''}">${o?'✓':''}</i><span><b>${esc(x.n)}</b><small>${esc(sd(x.d).toLowerCase())}</small></span><b>${money(x.v)}</b></button>`}).join('')}</div>`}
+function cobToca(b,L,S){if(b.dataset.cbt){const t=L.every(x=>S.has(x.id));L.forEach(x=>t?S.delete(x.id):S.add(x.id));return true}if(b.dataset.cb!=null){S.has(b.dataset.cb)?S.delete(b.dataset.cb):S.add(b.dataset.cb);return true}return false}
+/* a mesma lista dentro de "Editar lançamento", fechada até tocar. Para pagamento antigo, sugere as compras mais antigas que o dinheiro cobre; só marca se a pessoa tocar */
+function cobEdita(m,e){const w=m.querySelector('#cbw');if(!w)return null;const q=s=>m.querySelector(s),S=new Set(e.cobre||[]);let ab=false,mexeu=false;const k0=e.card||'',f0=e.for||e.month||'';
+const card=()=>q('#k').value,ref=()=>q('#pf').value,lista=()=>cobAbertas(card(),ref(),e.id),cobre=()=>dsR((num(q('#v').value)||0)+Math.max(0,num((q('#ds')||{}).value)||0));
+const sug=L=>{if(!e.id||L.some(x=>S.has(x.id)))return[];const dt=q('#d').value;let r=dsR(cobre()+cobSobra(card(),ref(),e.id,dt));const o=[];L.forEach(x=>{if(x.d<=dt&&x.v<=r+0.005){o.push(x);r=dsR(r-x.v)}});return o};
+const paint=()=>{const L=lista();if(!L.length){w.innerHTML='';return}const n=L.filter(x=>S.has(x.id)).length,g=sug(L);
+w.innerHTML=`<button type="button" class="anx" data-cbo="1" aria-expanded="${ab}" style="margin:0 0 10px"><span>Compras pagas <em>${n?n+(n===1?' marcada':' marcadas'):'nenhuma marcada'}</em></span><i></i></button>`+(ab?`<div class="cbx2">${g.length?`<div class="dsres ans fal cbs"><b>Este pagamento dá para ${g.length===1?'esta compra':'estas '+g.length+' compras'}</b><span>${g.map(x=>esc(x.n)).join(', ')} · ${money(g.reduce((a,x)=>a+x.v,0))}</span><button type="button" class="btn pri sm2" data-cbg="1">Marcar ${g.length===1?'essa compra':'essas '+g.length}</button></div>`:''}${cobLista(L,S)}</div>`:'')};
+w.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;if(b.dataset.cbo)ab=!ab;else if(b.dataset.cbg){sug(lista()).forEach(x=>S.add(x.id));mexeu=true}else if(cobToca(b,lista(),S))mexeu=true;const l=w.querySelector('.cbl'),y=l?l.scrollTop:0;paint();const l2=w.querySelector('.cbl');if(l2)l2.scrollTop=y});
+['#k','#pf','#d'].forEach(s=>q(s).addEventListener('change',paint));['#v','#ds'].forEach(s=>{const z=q(s);if(z)z.addEventListener('input',()=>{if(ab)paint()})});paint();
+/* devolve a lista para gravar, ou null (com aviso) se as marcadas passam do que foi pago */
+return{fecha:doc=>{const L=lista(),ids=L.filter(x=>S.has(x.id)).map(x=>x.id),igual=doc.card===k0&&doc.for===f0;const total=dsR((doc.value||0)+(doc.disc>0?doc.disc:0)),antes=dsR((e.value||0)+(e.disc>0?e.disc:0)),soma=cobSoma(L,S),tem=dsR(total+cobSobra(doc.card,doc.for,e.id));
+if(ids.length&&(mexeu||!igual||Math.abs(total-antes)>0.004)&&soma>tem+0.005){ab=true;paint();alert2(m,'As compras marcadas somam '+money(soma)+', e o que você pagou dá '+money(tem)+'. Desmarque alguma ou confira o valor.');return null}
+return igual?ids.concat((e.cobre||[]).filter(id=>!ids.includes(id)&&!L.some(x=>x.id===id)&&purchases.some(p=>p.id===id))):ids}}}
+
 /* ===== v2.3.0: janela "Pagamento antecipado" — escolhe cartão e mês, digita só quanto pagou; o desconto é a diferença para a fatura ===== */
-function anteModal(){const mk=KEYS[cur];const S={card:'',ref:'',md:'d',v:'',pay:(d=>d.m?{m:d.m,a:null}:null)(Object.assign({m:'pix'},(cfg.defs||{}).out||{})),ic:null,mais:false,todos:false,nm:null};
+function anteModal(){const mk=KEYS[cur];const S={cb:new Set(),card:'',ref:'',md:'d',v:'',pay:(d=>d.m?{m:d.m,a:null}:null)(Object.assign({m:'pix'},(cfg.defs||{}).out||{})),ic:null,mais:false,todos:false,nm:null};
 /* quanto falta da fatura naquele mês (já tirando antecipados anteriores); 0 = sem fatura ou já paga */
 const falta=k=>{const m=month(k),c=m.cards.find(x=>x.name===S.card);if(!c)return 0;return m.model.some(r=>r.card===S.card&&r.paid)?0:dsR(c.aPagar)};
 const meses=()=>{const a=falta(mk)>0.004?[mk]:[],L=KEYS.filter(k=>k>mk),n=3-a.length;return a.concat(S.todos?L.filter((k,i)=>i<n||falta(k)>0.004):L.slice(0,resto(n)?n:n+1))};const resto=n=>KEYS.filter(k=>k>mk).slice(n+1).some(k=>falta(k)>0.004);
 const nome=()=>'Pagamento antecipado'+(S.card?' '+S.card:'');const td=todayIso();
 modal(`<h3 id="ant"></h3><div class="hint" id="ans"></div><div class="anl">O que você está pagando</div><div class="anw" id="anc"></div><div id="anr"><div class="anl">De qual mês</div><div class="anm" id="anq"></div>
 <div class="stab ansg" id="anmd">${[['c','Valor cheio'],['d','Com desconto'],['p','Só uma parte']].map(x=>`<button type="button" data-md="${x[0]}">${x[1]}</button>`).join('')}</div>
-<label class="f anv" id="anvw">Quanto você pagou<span class="rsw"><i>R$</i><input id="v" inputmode="decimal" placeholder="0,00" autocomplete="off"></span></label><div class="dsres ans" id="and" aria-live="polite"></div>
+<div id="ancb"></div><label class="f anv" id="anvw">Quanto você pagou<span class="rsw"><i>R$</i><input id="v" inputmode="decimal" placeholder="0,00" autocomplete="off"></span></label><div class="dsres ans" id="and" aria-live="polite"></div>
 <div class="anl">Como foi pago</div><div id="pay"></div></div>
 <button type="button" class="anx" id="anx" aria-expanded="false"><span>Mais opções <em>data, tags, motivo e ícone</em></span><i></i></button>
 <div id="anb" hidden><div class="two"><label class="f">Data<input id="d" type="date" value="${td.slice(0,7)===mk?td:mk+'-01'}"></label><label class="f">Categoria<select id="c">${optList(cfg.categories.filter(c=>c!=='Saldo mês anterior'),'Despesas Extras')}</select></label></div><label class="f">Nome<input id="n"></label><div id="icp"></div><div id="tgw"></div><label class="f">Motivo (opcional)<input id="w" placeholder="Ex.: Antecipei para ganhar desconto"></label><div class="anp"><span>Já foi pago</span><button type="button" class="tgl on" id="pdt" role="switch" aria-label="Já foi pago"><i></i></button></div></div>`,
@@ -460,27 +484,32 @@ async m=>{const q=s=>m.querySelector(s);if(!S.card){alert2(m,'Escolha o cartão 
 const b=falta(S.ref);if(!(b>0.004)){alert2(m,'Essa fatura já está paga.');return false}
 const p=S.md==='c'?b:num(S.v);if(p==null||!(p>0)){alert2(m,'Digite quanto você pagou.');return false}
 const v=dsR(p),dif=dsR(b-v);if(dif<-0.004){alert2(m,'O valor é maior que a fatura de '+MNo(S.ref)+' ('+money(b)+').');return false}
+const L=cobAbertas(S.card,S.ref),cb=S.md==='p'?L.filter(x=>S.cb.has(x.id)):L;if(S.md==='p'&&cb.length&&cobSoma(L,S.cb)>v+cobSobra(S.card,S.ref)+0.005){alert2(m,'As compras marcadas somam '+money(cobSoma(L,S.cb))+'. Digite esse valor ou desmarque alguma.');return false}
 const pago=q('#pdt').classList.contains('on'),why=q('#w').value.trim(),tg=S.tg.get();
 const doc={month:mk,date:q('#d').value||td,name:q('#n').value.trim()||nome(),type:'Saída',cat:q('#c').value,card:S.card,value:v,paid:pago,ord:Date.now(),link:null,kind:null,pay:S.pay||null,prepay:true,for:S.ref};
-if(S.md==='d'&&dif>0.004)doc.disc=dif;if(why)doc.why=why;if(tg.length)doc.tags=tg;if(icN(S.ic))doc.ic=icN(S.ic);
+if(S.md==='d'&&dif>0.004)doc.disc=dif;if(cb.length)doc.cobre=cb.map(x=>x.id);if(why)doc.why=why;if(tg.length)doc.tags=tg;if(icN(S.ic))doc.ic=icN(S.ic);
 const id=uid();await save('entries/'+id,doc);if(pago&&(S.md!=='p'||dif<=0.004))await dsMarkRow(doc,id)},
 m=>{const q=s=>m.querySelector(s);m.querySelector('.mdl').classList.add('ante');wirePay(m,S);S.tg=tagField(m,[]);
 const ipk=icPicker(q('#icp'),S,()=>q('#n').value,()=>({type:'Saída',card:S.card,cat:q('#c').value}));
-const conta=()=>{const e=q('#and'),b=S.ref?falta(S.ref):0,p=S.md==='c'?b:num(S.v),n=S.ref?MNo(S.ref).toLowerCase():'';let k='',a='',t='';
+const lst=()=>S.md==='p'&&S.ref?cobAbertas(S.card,S.ref):[];const pintaL=()=>{const o=q('#ancb'),l=o.querySelector('.cbl'),y=l?l.scrollTop:0,L=lst();o.innerHTML=L.length?cobLista(L,S.cb):'';const l2=o.querySelector('.cbl');if(l2)l2.scrollTop=y};
+const conta=()=>{const L=lst(),nc=L.filter(x=>S.cb.has(x.id)).length;const e=q('#and'),b=S.ref?falta(S.ref):0,p=S.md==='c'?b:num(S.v),n=S.ref?MNo(S.ref).toLowerCase():'';let k='',a='',t='';
 if(!S.ref||!(b>0.004)){a='Nada em aberto';t='Escolha um mês com fatura em aberto.'}
-else if(p==null||!(p>0)){a='Digite quanto você pagou';t='A fatura de '+n+' é '+money(b)+'. O resto o app calcula.'}
-else{const d=dsR(b-p);if(d<-0.004){k='bad';a='Passou '+money(-d)+' do valor da fatura';t='A fatura de '+n+' é '+money(b)+'. Confira o valor.'}
+else if(p==null||!(p>0)){a=L.length?'Marque as compras ou digite o valor':'Digite quanto você pagou';t='A fatura de '+n+' é '+money(b)+'. O resto o app calcula.'}
+else{const d=dsR(b-p);if(nc&&d>=-0.004){const sm=cobSoma(L,S.cb);if(sm>p+cobSobra(S.card,S.ref)+0.005){k='bad';a='As compras marcadas somam '+money(sm);t='Digite esse valor ou desmarque alguma.'}else{k=d>0.004?'fal':'ok';a=cobN(nc);t=d>0.004?'Depois disso '+(d<1.995?'falta ':'faltam ')+money(d)+' da fatura de '+n+'.':'A fatura de '+n+' fica paga.'}}
+else if(d<-0.004){k='bad';a='Passou '+money(-d)+' do valor da fatura';t='A fatura de '+n+' é '+money(b)+'. Confira o valor.'}
 else if(d<=0.004){k='ok';a='Sem desconto';t='Sai da conta '+money(p)+'. A fatura de '+n+' fica paga.'}
 else if(S.md==='d'){k='ok';a='Desconto de '+money(d);t='Sai da conta '+money(p)+'. A fatura de '+n+' ('+money(b)+') fica paga.'}
-else{k='fal';a='Ainda falta '+money(d);t='Sai da conta '+money(p)+'. A fatura de '+n+' continua aberta.'}}
+else{k='fal';a='Ainda falta '+money(d);t='Sai da conta '+money(p)+'. A fatura de '+n+' continua aberta'+(L.length?', sem marcar nenhuma compra.':'.')}}
 e.className='dsres ans '+k;e.replaceChildren();const B=document.createElement('b');B.textContent=a;const T=document.createElement('span');T.textContent=t;e.append(B,T)};
 const paint=()=>{q('#ant').textContent=S.nm!=null?(S.nm||nome()):nome();if(S.nm==null)q('#n').value=nome();
 const cc=S.card&&month(S.ref||mk).cards.find(x=>x.name===S.card),f=S.ref?falta(S.ref):0;q('#ans').textContent=!S.card?'Toque no cartão da fatura.':S.ref&&cc?(cc.pagoAntes>0.004?'Falta da fatura de ':'Fatura de ')+MNo(S.ref).toLowerCase()+': '+money(f)+(cc.pagoAntes>0.004?' (já pagou '+money(cc.pagoAntes)+')':''):'Nenhuma fatura em aberto nesse cartão.';
 q('#anc').innerHTML=cfg.cards.map(c=>{const o=c.name===S.card,k=colorOf(c.name);return `<button type="button" data-ac="${esc(c.name)}" aria-pressed="${o}" class="${o?'on':''}" style="--k:${esc(k)};--kc:${esc(c.fg||onC(k))}">${esc(c.name)}</button>`}).join('');
 q('#anr').hidden=!S.card;if(!S.card)return;const M=meses(),mais=KEYS.some(k=>k>mk&&!M.includes(k)&&falta(k)>0.004);
 q('#anq').innerHTML=M.map(k=>{const v=falta(k),c=month(k).cards.find(x=>x.name===S.card)||{};return `<button type="button" data-ar="${k}" aria-pressed="${k===S.ref}" class="${k===S.ref?'on':''}" ${v>0.004?'':'disabled'}><b>${esc(MNo(k))}${k.slice(0,4)!==mk.slice(0,4)&&S.todos?' '+k.slice(2,4):''}</b><span>${v>0.004?money(v):c.fatura>0.004?'paga':'sem fatura'}</span></button>`}).join('')+(mais&&!S.todos?'<button type="button" data-at="1"><b>Mais</b><span>meses</span></button>':'');
-q('#anmd').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.md===S.md);b.setAttribute('aria-pressed',b.dataset.md===S.md)});q('#anvw').style.display=S.md==='c'?'none':'';conta();ipk.refresh()};
-m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.ac){S.card=b.dataset.ac;S.todos=false;const L=KEYS.filter(k=>k>mk&&falta(k)>0.004);S.ref=L[0]||(falta(mk)>0.004?mk:'');if(S.ref&&!meses().includes(S.ref))S.todos=true;paint()}
-else if(b.dataset.ar){S.ref=b.dataset.ar;paint()}else if(b.dataset.at){S.todos=true;paint()}else if(b.dataset.md){S.md=b.dataset.md;paint();if(S.md!=='c')q('#v').focus()}
+q('#anmd').querySelectorAll('button').forEach(b=>{b.classList.toggle('on',b.dataset.md===S.md);b.setAttribute('aria-pressed',b.dataset.md===S.md)});q('#anvw').style.display=S.md==='c'?'none':'';pintaL();conta();ipk.refresh()};
+const solta=()=>{if(S.cb.size){S.cb.clear();S.v='';q('#v').value=''}};
+m.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.cb!=null||b.dataset.cbt){const L=lst();if(!cobToca(b,L,S.cb))return;const s=Math.min(cobSoma(L,S.cb),falta(S.ref));S.v=s>0.004?s.toFixed(2).replace('.',','):'';q('#v').value=S.v;pintaL();conta();return}
+if(b.dataset.ac||b.dataset.ar||b.dataset.md)solta();if(b.dataset.ac){S.card=b.dataset.ac;S.todos=false;const L=KEYS.filter(k=>k>mk&&falta(k)>0.004);S.ref=L[0]||(falta(mk)>0.004?mk:'');if(S.ref&&!meses().includes(S.ref))S.todos=true;paint()}
+else if(b.dataset.ar){S.ref=b.dataset.ar;paint()}else if(b.dataset.at){S.todos=true;paint()}else if(b.dataset.md){S.md=b.dataset.md;paint();if(S.md!=='c'&&!lst().length)q('#v').focus()}
 else if(b.id==='anx'){S.mais=!S.mais;q('#anb').hidden=!S.mais;b.setAttribute('aria-expanded',S.mais)}});
 q('#v').addEventListener('input',()=>{S.v=q('#v').value;conta()});q('#n').addEventListener('input',()=>{S.nm=q('#n').value;q('#ant').textContent=S.nm||nome();ipk.refresh()});paint()})}

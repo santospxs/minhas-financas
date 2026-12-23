@@ -14,6 +14,7 @@ else if(a==='edit')detailModal(t.dataset.k,id)
 else if(a==='newentry')entryModal(null);
 else if(a==='early')anteModal();
 else if(a==='newbuy')buyModal(null);
+else if(a==='anted'){const z=entries.find(x=>x.id===id);if(z)entryModal(z)}
 else if(a==='editbuy')buyModal(purchases.find(x=>x.id===id));
 else if(a==='delbuy'){const p=purchases.find(x=>x.id===id);if(p)await saveMany(entries.filter(z=>z.link===id).map(x=>['entries/'+x.id,undefined]).concat([['purchases/'+id,undefined]]))}
 else if(a==='payone'){const _m=month(curKey),_it=_m.items.find(z=>z.p.id===id),_cd=_it&&_m.cards.find(c=>c.name===_it.p.card);if(_cd&&_cd.pagoAntes>0.005&&_cd.fatura-_it.value<_cd.pagoAntes-0.005){t.classList.remove('on');payCoveredModal(id,_cd)}else{t.classList.add('on');await pay(id,'prepaid')}}

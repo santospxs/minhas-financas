@@ -10,7 +10,7 @@ function txt(x){return x===undefined?'':JSON.stringify(x,function(k,v){return ob
 var igual=function(a,b){return txt(a)===txt(b)};
 
 /* campos que andam juntos: se cada aparelho mexeu num deles, a pessoa escolhe (ex.: um mudou o valor, o outro marcou como pago) */
-var GRUPOS={entries:[['value','paid','disc','late'],['date','month'],['pay','split'],['type','cat'],['prepay','for','card']],ovr:[['value','paid','disc','late'],['pay','split']],subs:[['normal','promo','v','pago'],['tipo','onde','host','modo'],['fim','fimMk']],purchases:[['total','pr','end','n','parcel','first','payoff','prepaid','card','date']]};
+var GRUPOS={entries:[['value','paid','disc','late'],['date','month'],['pay','split'],['type','cat'],['prepay','for','card','cobre']],ovr:[['value','paid','disc','late'],['pay','split']],subs:[['normal','promo','v','pago'],['tipo','onde','host','modo'],['fim','fimMk']],purchases:[['total','pr','end','n','parcel','first','payoff','prepaid','card','date']]};
 /* diferença que não muda dinheiro: fica a deste aparelho, sem perguntar */
 var CALADO={ord:1,ic:1,kind:1,link:1,img:1,off:1,cont:1,key:1,lan:1};
 var IGUALADOS={ok:1,st:1};   /* {mês: situação}: junta mês a mês */
@@ -102,7 +102,7 @@ function unir(path,b,m,t){
 }
 
 /* ---------- a janela ---------- */
-var NOMES={normal:'Preço normal',promo:'Promoção',tipo:'Como paga',onde:'Onde cobra',host:'Dentro de',modo:'Como entra',v:'Preço',pago:'Quanto pagou',meses:'Duração',dia:'Dia da cobrança',fim:'Cancelada em',fimMk:'Para de cobrar em',pr:'Mudança de preço',ex:'Extras da conta',end:'Encerra em',desde:'Desde',quando:'Pago em',name:'Nome',value:'Valor',date:'Data',month:'Mês',cat:'Categoria',type:'Tipo',card:'Cartão',pay:'Pagamento',split:'Pagamento dividido',paid:'Situação',tags:'Tags',why:'Motivo',disc:'Desconto',late:'Juros de atraso',total:'Total',n:'Parcelas',parcel:'Valor da parcela',first:'Primeira fatura',ok:'Meses confirmados',st:'Meses pagos',payoff:'Quitação',prepaid:'Pago antes','for':'Fatura de',prepay:'Antecipado',start:'Começo',end:'Fim'};
+var NOMES={normal:'Preço normal',promo:'Promoção',tipo:'Como paga',onde:'Onde cobra',host:'Dentro de',modo:'Como entra',v:'Preço',pago:'Quanto pagou',meses:'Duração',dia:'Dia da cobrança',fim:'Cancelada em',fimMk:'Para de cobrar em',pr:'Mudança de preço',ex:'Extras da conta',end:'Encerra em',desde:'Desde',quando:'Pago em',name:'Nome',value:'Valor',date:'Data',month:'Mês',cat:'Categoria',type:'Tipo',card:'Cartão',pay:'Pagamento',split:'Pagamento dividido',paid:'Situação',tags:'Tags',why:'Motivo',disc:'Desconto',late:'Juros de atraso',total:'Total',n:'Parcelas',parcel:'Valor da parcela',first:'Primeira fatura',ok:'Meses confirmados',st:'Meses pagos',payoff:'Quitação',prepaid:'Pago antes','for':'Fatura de',prepay:'Antecipado',cobre:'Compras pagas',start:'Começo',end:'Fim'};
 var FORMA={pix:'Pix',debito:'Débito',dinheiro:'Dinheiro'};
 function valor(k,v,din,d,path,conf){
   if(k==='value'){if(v==null&&path&&path.indexOf('ovr/')===0){var r=((conf||cfg)||{model:[]}).model[+path.split('-').pop()];v=r&&r.value}return v==null?'automático':din(v)}
@@ -113,6 +113,7 @@ function valor(k,v,din,d,path,conf){
   if(k==='pr')return v.map(function(x){return din(x.v)+' desde '+MN[+x.de.slice(5)-1].toLowerCase()}).join(', ')||'—';if(k==='ex')return v.map(function(x){return din(x.v)}).join(' + ')||'—';
   if(k==='total'||k==='parcel'||k==='disc')return din(v);
   if(k==='late'&&typeof v!=='object')return din(v);
+  if(k==='cobre')return v.map(function(x){var p=purchases.find(function(z){return z.id===x});return p?p.name:''}).filter(Boolean).join(', ')||'—';
   if(k==='date')return sd(v);
   if(k==='month'||k==='first'||k==='for'||k==='payoff'||k==='start'||k==='end')return /^\d{4}-\d\d$/.test(v)?MN[+v.slice(5)-1]+' '+v.slice(0,4):String(v);
   if(k==='n')return v===0?'mensal':v===1?'à vista':v+'×';
