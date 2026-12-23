@@ -262,5 +262,5 @@ function entraEm(p,f){const s=vence(p);if(!s||(p.st&&p.st[f]==='pend'))return'';
 document.addEventListener('click',e=>{const t=e.target.closest('[data-as]');if(!t)return;if(t.dataset.as==='abre'){rolP=0;pac=null;verC=false;painel()}else{vencOpen=false;bellOpen=false;try{renderTop()}catch(x){}detalhe(t.dataset.as)}});
 /* a compra ou linha é cobrada por uma assinatura com preço programado? Aí o valor se muda por lá */
 const dona=l=>subs.find(s=>s.tipo==='mes'&&s.link&&chave(s.link)===chave(l)&&!morta(s));
-return{entraSozinha,faltaEntrar,entraEm,abrir:()=>{rolP=0;painel()},barra,avisos,porMes,vivas,prazo,prox,morta,valor,dona,detalhe,form,icone,entra,LADO}})();
+return{entraSozinha,faltaEntrar,entraEm,abrir:()=>{rolP=0;painel()},barra,avisos,porMes,vivas,prazo,prox,morta,valor,dona,detalhe,form,icone,entra,LADO,fig:{loja,foto,daImagem}}})();
 if(loaded.c&&loaded.p&&loaded.e&&loaded.o)rr();

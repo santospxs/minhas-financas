@@ -95,10 +95,11 @@ function icAuto(name,ctx){ctx=ctx||{};let i=null;
   return {i,c:icColorFor(i,ctx)}}
 /* limpa o que vem do banco/backup: só aceita ícone da lista, cor #rrggbb, até 2 letras e fonte da lista */
 function icN(x){if(!x||typeof x!=='object'||Array.isArray(x))return null;const o={};
+  if(typeof x.a==='string'&&/^[\w-]{1,60}$/.test(x.a))return{a:x.a};
   if(typeof x.t==='string'&&x.t.trim()){o.t=Array.from(x.t.trim()).slice(0,2).join('');o.f=IC_FONTS[x.f]?x.f:'padrao'}
   else if(typeof x.i==='string'&&Object.prototype.hasOwnProperty.call(ICO,x.i))o.i=x.i;
   if(typeof x.c==='string'&&/^#[0-9a-fA-F]{6}$/.test(x.c))o.c=x.c;
-  if(x.l)o.l=1;
+  if(x.l)o.l=1;if(x.u&&(o.i||o.t))o.u=1;
   return (o.i||o.t||o.c||o.l)?o:null}
 function icResolve(stored,au){const s=icN(stored)||{};const o={};
   if(s.t){o.t=s.t;o.f=s.f||'padrao'}else o.i=s.i||au.i;
@@ -110,42 +111,94 @@ function icTile(x,cls){const st='--ic:'+x.c+(x.t?';font-family:'+IC_FONTS[x.f||'
 function icStored(kind,r){try{if(kind==='model'){const m=cfg&&cfg.model&&cfg.model[r.idx];return m?m.ic:null}
   if(kind==='free'){const e=entries.find(x=>x.id===r.id);return e?e.ic:null}
   if(kind==='buy'){return r.ic||null}}catch(e){}return null}
-function icRow(r,sz){const ctx={type:r.type,tr:!!r.tr,card:r.card,cat:r.cat};const au=icAuto(r.name,ctx);au.ctx=ctx;
-  return icTile(icResolve(icStored(r.kind,r),au),sz)}
-function icBuy(p,sz){const ctx={type:'Saída',card:p.card};const au=icAuto(p.name,ctx);au.ctx=ctx;return icTile(icResolve(p.ic,au),sz)}
+/* ===== ícone de aplicativo (imagem) =====
+   Cada imagem escolhida fica em config/ic-<id> {name,img,pal?}. Com pal ("Uber"), vale para todo nome que tenha essa palavra.
+   Ordem de quem ganha: escolhido nesta linha > desenho escolhido "só nesta" (u) > assinatura ligada > palavra > assinatura com o mesmo nome > desenho. Só muda a figura: nenhuma conta usa. */
+const IC_IMG=/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;let icApps=[];
+const icFichas=s=>icNorm(s).replace(/\+/g,' plus ').split(/[^a-z0-9]+/).filter(Boolean),icJunto=s=>icFichas(s).join('');
+/* o nome tem essa palavra (ou palavras seguidas)? "appleTV" também vale para "Apple TV"; "Kuber" não vale para "Uber" */
+function icTem(nome,pal,comeco){const c=icJunto(pal),F=icFichas(nome);if(!c)return false;for(let i=0;i<(comeco?1:F.length);i++){let t='';for(let j=i;j<F.length&&t.length<c.length;j++){t+=F[j];if(t===c)return true}}return false}
+const icDe=id=>{const x=icApps.find(z=>z.id===id)||subs.find(z=>z.id===id);return x&&IC_IMG.test(x.img||'')?x:null};
+const icMaior=L=>L.sort((a,b)=>icJunto(b.pal||b.name).length-icJunto(a.pal||a.name).length)[0]||null;
+function icSub(nome){const n=icJunto(nome);return icMaior(subs.filter(s=>{if(!IC_IMG.test(s.img||''))return false;const c=icJunto(s.name);return !!c&&(c===n||(c.length>4?icTem(nome,s.name):c.length>2&&icTem(nome,s.name,true)))}))}
+/* devolve o registro {id,name,img,...} do ícone de aplicativo desta linha, ou null */
+function icApp(ic,nome,liga,ctx){const s=icN(ic);if(s&&s.a){const x=icDe(s.a);if(x)return x}if((s&&s.u)||(ctx&&(ctx.tr||/^saldo m/i.test(icNorm(ctx.cat||'')))))return null;
+if(liga){const x=subs.find(z=>z.link&&IC_IMG.test(z.img||'')&&(liga.p?z.link.p===liga.p:liga.m&&z.link.m===liga.m));if(x)return x}
+return icMaior(icApps.filter(x=>x.pal&&icTem(nome,x.pal)))||icSub(nome)}
+const icFig=(img,cls)=>`<span class="ico im${cls?' '+cls:''}" aria-hidden="true"><img src="${img}" alt="" decoding="sync"></span>`;
+function icDesenha(ic,nome,liga,ctx,sz){const x=icApp(ic,nome,liga,ctx);if(x)return icFig(x.img,sz);const au=icAuto(nome,ctx);au.ctx=ctx;return icTile(icResolve(ic,au),sz)}
+const icLinha=i=>{const k=((cfg&&cfg.model&&cfg.model[i])||{}).key;return k?{m:k}:null};
+function icRow(r,sz){return icDesenha(icStored(r.kind,r),r.name,r.kind==='model'?icLinha(r.idx):null,{type:r.type,tr:!!r.tr,card:r.card,cat:r.cat},sz)}
+function icBuy(p,sz){return icDesenha(p.ic,p.name,{p:p.id},{type:'Saída',card:p.card},sz)}
+function icCarrega(docs){icApps=docs.filter(d=>/^ic-/.test(d.id)).map(d=>({...d.data(),id:d.id.slice(3)})).filter(x=>IC_IMG.test(x.img||'')&&typeof x.name==='string')}
+/* palavra sugerida para "usar sempre": o pedaço do nome que aparece no nome do aplicativo; senão, a primeira palavra */
+function icPalavra(nome,app){const P=String(nome||'').trim().split(/\s+/).filter(x=>icJunto(x)),A=icFichas(app),no=x=>/^(de|da|do|das|dos|com|para|pra|no|na|em|e|a|o|os|as|um|uma)$/.test(icJunto(x));if(!P.length)return'';if(app&&icTem(nome,app)){const c=icJunto(app);for(let i=0;i<P.length;i++)for(let j=i+1;j<=P.length;j++)if(icJunto(P.slice(i,j).join(' '))===c)return P.slice(i,j).join(' ')}
+const bate=x=>!no(x)&&icFichas(x).every(f=>A.includes(f)),i=P.findIndex(bate);if(i<0)return P.find(x=>!no(x))||P[0];let j=i+1;while(j<P.length&&bate(P[j]))j++;return P.slice(i,j).join(' ')}
+/* o que procurar na loja: "Uber ida pra casa" -> Uber; "Disney Plus" -> Disney Plus */
+function icBusca(nome){const P=String(nome||'').trim().split(/\s+/).filter(Boolean);if(!P.length)return'';let j=1;while(j<P.length&&j<3&&/^[A-ZÀ-Ý0-9]/.test(P[j]))j++;return P.slice(0,j).join(' ')}
+/* grava a escolha feita na janela; roda antes de gravar a linha. st.ap: {img,name,pal,sempre,toc,id?(regra que já existe),de?(imagem que já existe)} */
+async function icGrava(st,nome,liga,ctx){if(st.apP)try{await st.apP}catch(e){}const p=st.ap;if(!p||!p.toc)return;const pal=p.sempre&&icJunto(p.pal).length>1?String(p.pal).trim().slice(0,40):'';
+const poe=async(id,d)=>{const x={name:String(d.name||nome||'Ícone').slice(0,60),img:d.img,ord:d.ord||Date.now()};if(d.pal)x.pal=d.pal;await save('config/ic-'+id,x);icApps=icApps.filter(z=>z.id!==id).concat([{...x,id}])};
+if(p.id){const x=icApps.find(z=>z.id===p.id);if(x&&(x.pal||'')!==pal)await poe(p.id,{...x,pal})}
+let id=p.id||p.de;if(pal&&!p.id){const x=icApps.find(z=>z.pal&&icJunto(z.pal)===icJunto(pal));id=x?x.id:uid();await poe(id,{name:p.name,img:p.img,pal,ord:x&&x.ord})}
+else if(!id){const x=icApps.find(z=>z.img===p.img);id=x?x.id:uid();if(!x)await poe(id,p)}
+st.ic=null;const v=pal?icApp(null,nome,liga,ctx):null;if(!v||v.img!==p.img)st.ic={a:id}}
 
 /* seletor dentro das janelas de lançamento, item fixo e compra.
-   host: elemento vazio da janela · st.ic: ícone guardado (ou null) · getName(): nome digitado · getCtx(): {type,card,cat,tr} */
+   host: elemento vazio da janela · st.ic: ícone guardado (ou null) · st.liga: {p:id da compra} ou {m:chave da linha} · getName(): nome digitado · getCtx(): {type,card,cat,tr} */
 function icPicker(host,st,getName,getCtx){
-  let open=false,tab='Todos';
-  const names=()=>Object.keys(ICO);
-  const autoNow=()=>{const ctx=getCtx()||{};const au=icAuto(getName(),ctx);au.ctx=ctx;return au};
-  const drawPrev=()=>{const au=autoNow();const x=icResolve(st.ic,au);const p=host.querySelector('.icprev');if(!p)return;
-    {const iv=p.querySelector('.icv'),h=icTile(x,'lg');if(iv.dataset.h!==h){iv.dataset.h=h;iv.innerHTML=h}}p.querySelector('.icn').firstChild.textContent=(st.ic?'Ícone escolhido por você · ':'Ícone automático pelo nome · ');
-    p.querySelector('.icn [data-ip=t]').textContent=open?'fechar':'trocar'};
-  const drawBox=()=>{const b=host.querySelector('.icbox');if(!b)return;if(!open){b.innerHTML='';b.hidden=true;return}b.hidden=false;
-    const s=icN(st.ic)||{};const cur=s.c||'';const tabs=['Todos'].concat(IC_GROUPS).concat(['Letras']);
-    const tabH=tabs.map(t=>`<button type="button" class="ictab${t===tab?' on':''}" data-ip="tab" data-v="${esc(t)}">${esc(t)}</button>`).join('');
-    let body='';
-    if(tab==='Letras'){body=`<div class="icltr"><input id="ict" maxlength="2" autocomplete="off" placeholder="PS" value="${esc(s.t||'')}" aria-label="Letras dentro do quadrado"><select id="icf" aria-label="Fonte">${Object.keys(IC_FONTS).map(k=>`<option value="${k}"${(s.f||'padrao')===k?' selected':''}>${esc(IC_FONTS[k][0])}</option>`).join('')}</select></div><div class="hint" style="margin:4px 0 0">Até 2 letras dentro do quadrado, na fonte e cor que você escolher.</div>`}
-    else{const list=names().filter(k=>tab==='Todos'||ICO[k][0]===tab);body=`<div class="icgrid">${list.map(k=>`<button type="button" class="icg${(s.i===k)?' on':''}" data-ip="ic" data-v="${k}" title="${esc(ICO[k][1])}" aria-label="${esc(ICO[k][1])}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k][2]}</svg></button>`).join('')}</div>`}
+  let open=false,aba='app',grupo='Todos',L=[],vez=0,tm=0,sel='',todos=false,procurou=null;
+  const ctxNow=()=>getCtx()||{},autoNow=()=>{const ctx=ctxNow(),au=icAuto(getName(),ctx);au.ctx=ctx;return au},appNow=()=>icApp(st.ic,getName(),st.liga,ctxNow());
+  host.innerHTML='<div class="icprev"><button type="button" class="icv" data-ip="t" aria-label="Trocar ícone"></button><div class="icn"><span></span><button type="button" class="lnk" data-ip="t">trocar</button></div></div><div class="icbox" hidden></div>';
+  const P=host.querySelector('.icprev'),b=host.querySelector('.icbox');
+  const drawPrev=()=>{const x=st.ap||appNow(),iv=P.querySelector('.icv'),h=x?icFig(x.img,'lg'):icTile(icResolve(st.ic,autoNow()),'lg');if(iv.dataset.h!==h){iv.dataset.h=h;iv.innerHTML=h}
+    P.querySelector('.icn span').textContent=((st.ap&&st.ap.toc)||(st.ic&&!(x&&!(icN(st.ic)||{}).a))?'Ícone escolhido por você · ':'Ícone automático pelo nome · ');P.querySelector('.icn .lnk').textContent=open?'fechar':'trocar'};
+  /* figuras que a pessoa já tem: as escolhidas aqui e as das assinaturas, sem repetir */
+  const usa=()=>{const V=new Set();return icApps.slice().sort((a,c)=>(c.ord||0)-(a.ord||0)).concat(subs.filter(s=>IC_IMG.test(s.img||''))).filter(x=>!V.has(x.img)&&V.add(x.img))};
+  const quad=(k,img,n)=>`<button type="button" data-ip="fig" data-v="${esc(k)}" aria-pressed="${sel===k}"><i>${img?`<img src="${img}" alt="">`:''}</i><small>${esc(n)}</small></button>`;
+  const regra=()=>{const e=b.querySelector('.icrg');if(!e)return;const p=st.ap;if(!p){e.innerHTML='';return}
+    e.innerHTML=`<div class="icsw"><label for="icpal">Usar sempre que o nome tiver</label><input id="icpal" value="${esc(p.pal||'')}" maxlength="40" autocomplete="off"><button type="button" class="tgl ${p.sempre?'on':''}" data-ip="sem" role="switch" aria-checked="${!!p.sempre}" aria-label="Usar sempre"><i></i></button></div><div class="hint">${p.sempre?'Vale para os que já existem e os próximos, no cartão, Pix ou dinheiro.':p.id?'Só este continua com o ícone. Os outros voltam ao automático.':'Só este lançamento usa o ícone.'}</div>`};
+  const marca=()=>b.querySelectorAll('[data-ip=fig]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===sel));
+  const volta=()=>{const e=b.querySelector('.icva');if(e)e.hidden=!(st.ic||(st.ap&&st.ap.toc))};
+  const drawUsa=()=>{const e=b.querySelector('.icus');if(!e)return;const U=usa();e.innerHTML=U.length?`<div class="ict2"><span>Você já usa</span>${U.length>8?`<button type="button" class="lnk" data-ip="mais">${todos?'Ver menos':'Ver todos ('+U.length+')'}</button>`:''}</div><div class="icgr">${(todos?U:U.slice(0,8)).map(x=>quad('u:'+x.id,x.img,x.name)).join('')}</div>`:''};
+  const msg=t=>{const r=b.querySelector('.icrs');if(r)r.innerHTML=`<p>${t}</p>`};
+  const roda=async()=>{const q=b.querySelector('#icq');if(!q)return;const t=q.value.trim(),eu=++vez;procurou=t;L=[];if(t.length<2)return msg('Digite o nome do aplicativo.');msg('Procurando…');let R;try{R=await SUBS.fig.loja(t)}catch(e){if(eu===vez)msg('Não consegui buscar agora. Confira a internet ou escolha uma imagem do aparelho.');return}
+    if(eu!==vez||!b.isConnected)return;L=R;if(!L.length)return msg('Não achei nenhum aplicativo com esse nome.');b.querySelector('.icrs').innerHTML=L.map((x,i)=>quad('s:'+i,'',x.n)).join('');
+    L.forEach(async(x,i)=>{const e=()=>b.querySelector(`[data-v="s:${i}"]`);try{x.d=await SUBS.fig.daImagem(await SUBS.fig.foto(x.u));if(eu===vez&&e())e().firstChild.innerHTML=`<img src="${x.d}" alt="">`}catch(z){if(eu===vez&&e()){e().remove();if(!b.querySelector('.icrs').children.length)msg('Achei, mas não consegui baixar as imagens. Escolha uma do aparelho.')}}})};
+  const drawBox=()=>{b.hidden=!open;if(!open){b.innerHTML='';vez++;return}
+    const s=icN(st.ic)||{},cur=s.c||'';
+    const topo=`<div class="stab icab">${[['app','Aplicativos'],['des','Desenhos'],['let','Letras']].map(x=>`<button type="button" class="${x[0]===aba?'on':''}" data-ip="aba" data-v="${x[0]}" aria-pressed="${x[0]===aba}">${x[1]}</button>`).join('')}</div>`,fim='<button type="button" class="btn sm2 icva" data-ip="auto">Voltar ao automático</button>';
+    if(aba==='app'){b.innerHTML=topo+`<div class="icse">${IB.search}<input id="icq" value="${esc(icBusca(getName()))}" placeholder="Nome do aplicativo" autocomplete="off" enterkeyhint="search" aria-label="Nome do aplicativo"></div><div class="icgr icrs" aria-live="polite"></div><div class="hint icim">Não achou? <label class="lnk">Escolher imagem do aparelho<input type="file" accept="image/*" id="icfl"></label></div><div class="hint icer" role="alert"></div><div class="icus"></div><div class="icrg"></div>${fim}`;drawUsa();regra();volta();roda();return}
+    vez++;let body='';
+    if(aba==='let'){body=`<div class="icltr"><input id="ict" maxlength="2" autocomplete="off" placeholder="PS" value="${esc(s.t||'')}" aria-label="Letras dentro do quadrado"><select id="icf" aria-label="Fonte">${Object.keys(IC_FONTS).map(k=>`<option value="${k}"${(s.f||'padrao')===k?' selected':''}>${esc(IC_FONTS[k][0])}</option>`).join('')}</select></div><div class="hint" style="margin:4px 0 0">Até 2 letras dentro do quadrado, na fonte e cor que você escolher.</div>`}
+    else{const list=Object.keys(ICO).filter(k=>grupo==='Todos'||ICO[k][0]===grupo);body=`<div class="ictabs">${['Todos'].concat(IC_GROUPS).map(t=>`<button type="button" class="ictab${t===grupo?' on':''}" data-ip="tab" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div><div class="icgrid">${list.map(k=>`<button type="button" class="icg${(s.i===k)?' on':''}" data-ip="ic" data-v="${k}" title="${esc(ICO[k][1])}" aria-label="${esc(ICO[k][1])}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k][2]}</svg></button>`).join('')}</div>`}
     const cols=`<div class="iccol"><button type="button" class="iccs auto${cur?'':' on'}" data-ip="col" data-v="" title="Cor automática" aria-label="Cor automática"><span>A</span></button>${IC_COLORS.map(c=>`<button type="button" class="iccs${cur.toLowerCase()===c[1].toLowerCase()?' on':''}" data-ip="col" data-v="${c[1]}" title="${c[0]}" aria-label="${c[0]}" style="background:${c[1]}"></button>`).join('')}</div>`;
-    b.innerHTML=`<div class="ictabs">${tabH}</div>${body}<div class="hint" style="margin:8px 0 4px">Cor do ícone</div>${cols}<label class="ictg"><input type="checkbox" id="icl"${s.l?' checked':''}> Tom mais claro</label>${st.ic?'<button type="button" class="btn sm2" data-ip="auto" style="margin-top:6px">Voltar ao automático</button>':''}`};
-  const set=o=>{st.ic=icN(o);drawPrev();drawBox()};
-  host.innerHTML=`<div class="icprev"><button type="button" class="icv" data-ip="t" aria-label="Trocar ícone"></button><div class="icn">x<button type="button" class="lnk" data-ip="t">trocar</button></div></div><div class="icbox" hidden></div>`;
-  host.addEventListener('click',ev=>{const t=ev.target.closest('[data-ip]');if(!t||!host.contains(t))return;ev.stopPropagation();const a=t.dataset.ip,v=t.dataset.v;const s=icN(st.ic)||{};
-    if(a==='t'){open=!open;drawPrev();drawBox()}
-    else if(a==='tab'){tab=v;if(v==='Letras'&&!s.t){/* só troca a aba; o texto entra quando digitar */}drawBox()}
-    else if(a==='ic'){const o={...s,i:v};delete o.t;delete o.f;set(o)}
-    else if(a==='col'){const o={...s};if(v)o.c=v;else delete o.c;set(o)}
-    else if(a==='auto'){st.ic=null;drawPrev();drawBox()}});
-  host.addEventListener('input',ev=>{const t=ev.target;if(t.id==='ict'){const s=icN(st.ic)||{};const o={...s,t:t.value,f:(host.querySelector('#icf')||{}).value||s.f||'padrao'};delete o.i;if(!t.value.trim()){delete o.t;delete o.f}st.ic=icN(o);drawPrev()}});
-  host.addEventListener('change',ev=>{const t=ev.target;if(t.id==='icf'){const s=icN(st.ic)||{};if(s.t){st.ic=icN({...s,f:t.value});drawPrev()}}
-    else if(t.id==='icl'){const s=icN(st.ic)||{};const o={...s};if(t.checked)o.l=1;else delete o.l;if(!o.i&&!o.t&&!o.c&&!o.l)st.ic=null;else st.ic=icN(o)||null;if(!st.ic&&t.checked)st.ic=icN({l:1});drawPrev();drawBox()}});
+    b.innerHTML=topo+body+`<div class="hint" style="margin:8px 0 4px">Cor do ícone</div>${cols}<label class="ictg"><input type="checkbox" id="icl"${s.l?' checked':''}> Tom mais claro</label>${fim}`;volta()};
+  /* desenho ou letras: se aqui apareceria um ícone de aplicativo, marca "só nesta" para o desenho escolhido valer */
+  const guarda=o=>{st.ap=null;sel='';delete o.a;delete o.u;if(icApp(null,getName(),st.liga,ctxNow())){if(!o.i&&!o.t&&Object.keys(o).length)o.i=autoNow().i;if(o.i||o.t)o.u=1}st.ic=icN(o);drawPrev()},set=o=>{guarda(o);drawBox()},atual=()=>{const s={...(icN(st.ic)||{})};delete s.a;return s};
+  const usaFig=(o,k)=>{sel=k;const pal=icPalavra(getName()||(b.querySelector('#icq')||{}).value,o.name);st.ap={...o,pal:o.id?o.pal:pal,toc:true};drawPrev();marca();regra();volta()};
+  const erro=t=>{const e=b.querySelector('.icer');if(e)e.textContent=t||''};
+  host.addEventListener('click',ev=>{const t=ev.target.closest('[data-ip]');if(!t||!host.contains(t))return;ev.stopPropagation();const a=t.dataset.ip,v=t.dataset.v;
+    if(a==='t'){open=!open;if(open&&!st.ap){const x=appNow(),r=x&&icApps.find(z=>z.id===x.id);if(r){st.ap={id:r.id,img:r.img,name:r.name,pal:r.pal||icPalavra(getName(),r.name),sempre:!!r.pal,toc:false};sel='u:'+r.id}else if(x)sel='u:'+x.id;const s=icN(st.ic)||{};aba=!x&&s.t?'let':!x&&s.i?'des':'app'}drawPrev();drawBox()}
+    else if(a==='aba'){aba=v;drawBox()}else if(a==='tab'){grupo=v;drawBox()}
+    else if(a==='mais'){todos=!todos;drawUsa()}
+    else if(a==='sem'){st.ap.sempre=!st.ap.sempre;st.ap.toc=true;regra();volta();drawPrev()}
+    else if(a==='fig'){erro();if(v[0]==='u'){const x=icDe(v.slice(2));if(!x)return;st.apP=null;const r=icApps.find(z=>z.id===x.id);if(r&&r.pal&&icTem(getName(),r.pal))usaFig({id:r.id,img:r.img,name:r.name,pal:r.pal,sempre:true},v);else usaFig({de:x.id,img:x.img,name:x.name,sempre:false},v)}
+      else{const x=L[+v.slice(2)];if(!x||!x.d)return;const o={img:x.d,name:x.n,sempre:true};usaFig(o,v);/* troca pela imagem maior quando ela chegar */const ap=st.ap;st.apP=SUBS.fig.foto(x.u.replace(/100x100/,'200x200')).then(SUBS.fig.daImagem).then(g=>{ap.img=g;if(st.ap===ap&&b.isConnected)drawPrev()}).catch(()=>{})}}
+    else if(a==='ic'){const o={...atual(),i:v};delete o.t;delete o.f;set(o)}
+    else if(a==='col'){const o=atual();if(v)o.c=v;else delete o.c;set(o)}
+    else if(a==='auto'){st.ic=null;st.ap=null;st.apP=null;sel='';drawPrev();drawBox()}});
+  host.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&(ev.target.id==='icq'||ev.target.id==='icpal')){ev.preventDefault();ev.stopPropagation();if(ev.target.id==='icq'){clearTimeout(tm);roda()}else ev.target.blur()}});
+  host.addEventListener('input',ev=>{const t=ev.target;if(t.id==='icq'){clearTimeout(tm);tm=setTimeout(roda,450)}
+    else if(t.id==='icpal'){st.ap.pal=t.value;st.ap.toc=true;volta()}
+    else if(t.id==='ict'){const o={...atual(),t:t.value,f:(b.querySelector('#icf')||{}).value||'padrao'};delete o.i;if(!t.value.trim()){delete o.t;delete o.f}guarda(o);volta()}});
+  host.addEventListener('change',ev=>{const t=ev.target;if(t.id==='icf'){const s=atual();if(s.t)guarda({...s,f:t.value})}
+    else if(t.id==='icl'){const o=atual();if(t.checked)o.l=1;else delete o.l;set(o)}
+    else if(t.id==='icfl'&&t.files[0]){erro();const f=t.files[0];st.apP=SUBS.fig.daImagem(f).then(g=>{usaFig({img:g,name:icPalavra(getName(),'')||'Imagem',sempre:true},'m')},()=>erro('Não consegui abrir essa imagem. Tente outra.'))}});
   drawPrev();
-  return {refresh:drawPrev}}
+  return {refresh:()=>{drawPrev();if(open&&aba==='app'&&!st.ap){const q=b.querySelector('#icq');if(q&&q!==document.activeElement&&(!q.value||q.value===procurou)){const n=icBusca(getName());if(n!==q.value){q.value=n;clearTimeout(tm);tm=setTimeout(roda,600)}}}}}}
 /* ícone da linha de atrasado (usa o nome do lançamento original) e ícones dos botões */
-function icLate(r){const ctx={type:'Saída',card:r.card};const au=icAuto(r.name,ctx);au.ctx=ctx;return icTile(icResolve(null,au),'')}
+function icLate(r){const e=r.okind==='model'?(cfg.model[r.oidx]||{}):(entries.find(x=>x.id===r.oid)||{});const ctx={type:'Saída',card:r.card},x=icApp(e.ic,r.name,r.okind==='model'?icLinha(r.oidx):null,ctx);if(x)return icFig(x.img,'');const au=icAuto(r.name,ctx);au.ctx=ctx;return icTile(icResolve(null,au),'')}
 const IB={search:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
 filter:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg>',
 sort:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20V4M7 4 3 8M7 4l4 4M17 4v16M17 20l-4-4M17 20l4-4"/></svg>',

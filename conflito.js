@@ -96,13 +96,13 @@ function unir(path,b,m,t){
   if(igual(m,t))return{tipo:'junto',data:cp(m),igual:true};
   if(m===undefined)return igual(b,t)?{tipo:'junto',data:undefined}:{tipo:'perguntar',m:undefined,t:cp(t),campos:[],excl:'eu'};
   if(t===undefined)return igual(b,m)?{tipo:'junto',data:undefined}:{tipo:'perguntar',m:cp(m),t:undefined,campos:[],excl:'outro'};
-  var r=col==='config'?config(b,m,t):campos(col,b,m,t);
+  var r=path==='config/main'?config(b,m,t):campos(col,b,m,t);
   if(r.refazer)return{tipo:'refazer',motivo:r.refazer};
   return r.campos.length?{tipo:'perguntar',m:r.m,t:r.t,campos:r.campos}:{tipo:'junto',data:r.m}
 }
 
 /* ---------- a janela ---------- */
-var NOMES={normal:'Preço normal',promo:'Promoção',tipo:'Como paga',onde:'Onde cobra',host:'Dentro de',modo:'Como entra',v:'Preço',pago:'Quanto pagou',meses:'Duração',dia:'Dia da cobrança',fim:'Cancelada em',fimMk:'Para de cobrar em',pr:'Mudança de preço',ex:'Extras da conta',end:'Encerra em',desde:'Desde',quando:'Pago em',name:'Nome',value:'Valor',date:'Data',month:'Mês',cat:'Categoria',type:'Tipo',card:'Cartão',pay:'Pagamento',split:'Pagamento dividido',paid:'Situação',tags:'Tags',why:'Motivo',disc:'Desconto',late:'Juros de atraso',total:'Total',n:'Parcelas',parcel:'Valor da parcela',first:'Primeira fatura',ok:'Meses confirmados',st:'Meses pagos',payoff:'Quitação',prepaid:'Pago antes','for':'Fatura de',prepay:'Antecipado',cobre:'Compras pagas',start:'Começo',end:'Fim'};
+var NOMES={normal:'Preço normal',promo:'Promoção',tipo:'Como paga',onde:'Onde cobra',host:'Dentro de',modo:'Como entra',v:'Preço',pago:'Quanto pagou',meses:'Duração',dia:'Dia da cobrança',fim:'Cancelada em',fimMk:'Para de cobrar em',pr:'Mudança de preço',ex:'Extras da conta',end:'Encerra em',desde:'Desde',quando:'Pago em',name:'Nome',value:'Valor',date:'Data',month:'Mês',cat:'Categoria',type:'Tipo',card:'Cartão',pay:'Pagamento',split:'Pagamento dividido',paid:'Situação',tags:'Tags',why:'Motivo',disc:'Desconto',late:'Juros de atraso',total:'Total',n:'Parcelas',parcel:'Valor da parcela',first:'Primeira fatura',ok:'Meses confirmados',st:'Meses pagos',payoff:'Quitação',prepaid:'Pago antes','for':'Fatura de',prepay:'Antecipado',pal:'Palavra',cobre:'Compras pagas',start:'Começo',end:'Fim'};
 var FORMA={pix:'Pix',debito:'Débito',dinheiro:'Dinheiro'};
 function valor(k,v,din,d,path,conf){
   if(k==='value'){if(v==null&&path&&path.indexOf('ovr/')===0){var r=((conf||cfg)||{model:[]}).model[+path.split('-').pop()];v=r&&r.value}return v==null?'automático':din(v)}
