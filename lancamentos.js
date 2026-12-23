@@ -134,7 +134,10 @@ async function restoreBackup(b,onP){if(!b||b.app!=='minhas-financas'||!b.cfg)thr
 const L=[['config/main',b.cfg]];let same=0;const put=(p,d)=>{if(shadow[p]!==undefined&&sk(shadow[p])===sk(d))same++;else L.push([p,d])};
 const plan=(col,list,cur0)=>{const ids=new Set(list.map(x=>x.id));for(const x of cur0)if(!ids.has(x.id))L.push([col+'/'+x.id,undefined]);for(const x of list){const d={...x};delete d.id;put(col+'/'+x.id,d)}};
 plan('purchases',b.purchases||[],purchases);plan('entries',b.entries||[],entries);const O=b.ovr||{};for(const k of Object.keys(ovr))if(!(k in O))L.push(['ovr/'+k,undefined]);for(const k of Object.keys(O))put('ovr/'+k,O[k]);
-await saveMany(L,(n,m)=>{if(onP)onP(n+same,m+same)})}
+const todos=[{path:'config/main',data:b.cfg}];for(const [col,l] of [['purchases',b.purchases],['entries',b.entries]])for(const x of l||[]){const d={...x};delete d.id;todos.push({path:col+'/'+x.id,data:d})}for(const k of Object.keys(O))todos.push({path:'ovr/'+k,data:O[k]});
+const antes_=T(cfg);if(onP&&db.restaurar)onP(0,todos.length);
+try{await saveMany(L,(n,m)=>{if(onP)onP(n+same,m+same)},todos)}catch(e){if(db.restaurar){cfg=antes_;ugrp=null;try{buildKeys();bump();rr()}catch(x){}}throw e}
+if(onP&&db.restaurar)onP(todos.length,todos.length)}
 
 const TRS=`
 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
@@ -158,3 +161,12 @@ await saveCfgPatch(c=>{c.hidden=(c.hidden||[]).filter(x=>x!==k);c.shown=(c.shown
 buildKeys();if(!KEYS.includes(curKey)){cur=Math.min(Math.max(0,cur),KEYS.length-1);curKey=KEYS[cur]}else cur=KEYS.indexOf(curKey);
 uAdd('config/main',cb,T(cfg));
 bump();rr()}
+
+/* conta sem dados: restaurar um backup ou começar do zero (a tela fica em entrada.js) */
+function cfgZero(){const de=todayIso().slice(0,7),[y,m]=ym(de),ate=(m===1?y:y+1)+'-'+String(m===1?12:m-1).padStart(2,'0');
+return{accounts:T(ACCDEF),autoHide:true,cards:[],categories:['Saldo mês anterior','Renda Recorrente','Renda Extra','Despesas Recorrentes','Despesas Extras','VR/VA','Investido/Guardado','Pagar fatura','Quitar compra'],goals:[],hidden:[],shown:[],model:[{name:'Saldo mês anterior',type:'Entrada',cat:'Saldo mês anterior',card:'',day:1,value:null}],range:{from:de,to:ate},theme:{mode:'auto',ac:'#378ADD'},vis:'etq'}}
+function contaVazia(){if(!window.FZT)return;FZT.vazia({sobra:purchases.length+entries.length+Object.keys(ovr).length>0,
+ler:async f=>{let b;try{b=JSON.parse(await f.text())}catch(e){throw new Error('Esse arquivo não é um backup do app.')}const v=validateBackup(b);if(v)throw new Error('Esse arquivo não pode ser restaurado: '+v+'.');return b},
+restaurar:async(b,p)=>{bkQ++;try{await restoreBackup(b,p)}finally{bkQ--}bkSet(0);UH=[];uPersist();toast('Backup restaurado.')},
+zero:async()=>{bkQ++;try{await save('config/main',cfgZero())}finally{bkQ--}},
+sair:window.financasSair?()=>window.financasSair(false):null})}

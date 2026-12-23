@@ -18,7 +18,7 @@ return `<div class="pchips">${chip('all','Movimentado')}${chip('out','Saídas')}
 function render(){
 if(!(loaded.c&&loaded.p&&loaded.e&&loaded.o))return;
 const app=document.getElementById('app');
-if(!cfg){app.innerHTML='<div class="empty" style="grid-column:1/-1">Ainda não há dados nesta página. Peça para o Claude carregar seus dados.</div>';return}
+if(!cfg){app.innerHTML='<div class="empty" style="grid-column:1/-1">Ainda não há dados nesta conta.</div>';contaVazia();return}if(window.FZT&&!FZT.ocupada())FZT.fecha('fz-vazia');
 applyTheme(cfg.theme);bump();const mk=KEYS[cur];const m=month(mk);const[Y,M]=ym(mk);
 document.getElementById('ttl').textContent=MLONG[M-1]+' '+Y;
 {const hc=KEYS.filter(k=>isHid(k)).length;const[cy]=ym(KEYS[cur]);if(mmYear==null||!KEYS.some(k=>ym(k)[0]===mmYear))mmYear=cy;const yrs=KEYS.map(k=>ym(k)[0]);const y0=Math.min(...yrs),y1=Math.max(...yrs);const has=k=>entries.some(e=>e.month===k)||Object.keys(ovr).some(o=>o.startsWith(k+'-'));
@@ -121,10 +121,11 @@ noU++;try{for(const c of a.ch.slice().reverse()){if(c.p==='config/main'){cfg=c.b
 UH=UH.filter(x=>x.id!==id);uPersist();try{buildKeys();bump();rr()}catch(e){}return'ok'}
 const save=(p,d)=>{rec(p,d);if(typeof bkCnt==='function')bkCnt(p,d);return rawSave(p,d)};const del=p=>{try{trashAdd(p)}catch(e){}rec(p,undefined);if(typeof bkCnt==='function')bkCnt(p,undefined);return rawDel(p)};
 /* grava/exclui vários documentos de uma vez. list=[[caminho, dados | undefined para excluir], …] */
-async function saveMany(list,onP){if(!list.length)return;const L=list.slice();
+async function saveMany(list,onP,todos){if(!list.length)return;const L=list.slice();
 const ci=L.findIndex(x=>x[0]==='config/main');if(ci>=0)cfg=T(L[ci][1]);const tr=cfg&&cfg.trash;
 trHold++;try{L.forEach(([p,d])=>{if(d===undefined)try{trashAdd(p)}catch(e){}rec(p,d);if(typeof bkCnt==='function')bkCnt(p,d)})}finally{trHold--}
 if(cfg&&cfg.trash!==tr){const c=['config/main',T(cfg)];if(ci>=0)L[ci]=c;else L.push(c)}
+if(todos&&db.restaurar){const c=L.find(x=>x[0]==='config/main');return db.restaurar(todos.map(x=>x.path==='config/main'&&c?{path:x.path,data:c[1]}:x))}/* restaurar backup: troca tudo de uma vez */
 if(db.batch)return db.batch(L.map(([p,d])=>d===undefined?{path:p,del:true}:{path:p,data:d}),onP);
 const S=L.filter(x=>x[1]!==undefined),D=L.filter(x=>x[1]===undefined);let dn=0;
 for(const G of [S,D]){let n=0;const run=async()=>{while(n<G.length){const [p,d]=G[n++];if(d===undefined)await rawDel(p);else await rawSave(p,d);dn++;if(onP)try{onP(dn,L.length)}catch(e){}}};await Promise.all([run(),run(),run(),run()])}}
