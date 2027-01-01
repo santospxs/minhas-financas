@@ -486,11 +486,11 @@ const p=S.md==='c'?b:num(S.v);if(p==null||!(p>0)){alert2(m,'Digite quanto você 
 const v=dsR(p),dif=dsR(b-v);if(dif<-0.004){alert2(m,'O valor é maior que a fatura de '+MNo(S.ref)+' ('+money(b)+').');return false}
 const L=cobAbertas(S.card,S.ref),cb=S.md==='p'?L.filter(x=>S.cb.has(x.id)):L;if(S.md==='p'&&cb.length&&cobSoma(L,S.cb)>v+cobSobra(S.card,S.ref)+0.005){alert2(m,'As compras marcadas somam '+money(cobSoma(L,S.cb))+'. Digite esse valor ou desmarque alguma.');return false}
 const pago=q('#pdt').classList.contains('on'),why=q('#w').value.trim(),tg=S.tg.get();
-const doc={month:mk,date:q('#d').value||td,name:q('#n').value.trim()||nome(),type:'Saída',cat:q('#c').value,card:S.card,value:v,paid:pago,ord:Date.now(),link:null,kind:null,pay:S.pay||null,prepay:true,for:S.ref};
+const doc={month:S.mes,date:q('#d').value||td,name:q('#n').value.trim()||nome(),type:'Saída',cat:q('#c').value,card:S.card,value:v,paid:pago,ord:Date.now(),link:null,kind:null,pay:S.pay||null,prepay:true,for:S.ref};
 if(S.md==='d'&&dif>0.004)doc.disc=dif;if(cb.length)doc.cobre=cb.map(x=>x.id);if(why)doc.why=why;if(tg.length)doc.tags=tg;if(icN(S.ic))doc.ic=icN(S.ic);
 if(S.ap||S.apP){await icGrava(S,doc.name,null,{type:'Saída',card:doc.card,cat:doc.cat});if(icN(S.ic))doc.ic=icN(S.ic);else delete doc.ic}
 const id=uid();await save('entries/'+id,doc);if(pago&&(S.md!=='p'||dif<=0.004))await dsMarkRow(doc,id)},
-m=>{const q=s=>m.querySelector(s);m.querySelector('.mdl').classList.add('ante');wirePay(m,S);S.tg=tagField(m,[]);
+m=>{const q=s=>m.querySelector(s);m.querySelector('.mdl').classList.add('ante');mesPergunta(m,S,mk,true);wirePay(m,S);S.tg=tagField(m,[]);
 const ipk=icPicker(q('#icp'),S,()=>q('#n').value,()=>({type:'Saída',card:S.card,cat:q('#c').value}));
 const lst=()=>S.md==='p'&&S.ref?cobAbertas(S.card,S.ref):[];const pintaL=()=>{const o=q('#ancb'),l=o.querySelector('.cbl'),y=l?l.scrollTop:0,L=lst();o.innerHTML=L.length?cobLista(L,S.cb):'';const l2=o.querySelector('.cbl');if(l2)l2.scrollTop=y};
 const conta=()=>{const L=lst(),nc=L.filter(x=>S.cb.has(x.id)).length;const e=q('#and'),b=S.ref?falta(S.ref):0,p=S.md==='c'?b:num(S.v),n=S.ref?MNo(S.ref).toLowerCase():'';let k='',a='',t='';
