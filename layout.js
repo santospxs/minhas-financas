@@ -169,3 +169,27 @@ const dec=()=>{try{deco()}catch(e){console.error(e)}};
 new MutationObserver(dec).observe(document.body,{childList:true,subtree:true});dec()})();
 /* internet lenta: se os dados chegaram antes deste arquivo, a tela foi desenhada sem ele. Desenha de novo */
 if(typeof cfg!=='undefined'&&cfg&&document.querySelector('#app .card'))rr();
+/* ===== Barra do Android na cor do app, e tela cheia (botão ⤢) =====
+   A escolha da tela cheia fica só neste aparelho. O navegador só deixa entrar em tela cheia depois de um toque: por isso, ao abrir, ela volta no primeiro toque */
+const TELA=(()=>{const R=document.documentElement,D=document,K='fz-tela-cheia',mt=D.querySelector('meta[name="theme-color"]'),pr=D.createElement('i');pr.hidden=true;pr.style.color='var(--topo)';D.body.appendChild(pr);
+const num=c=>{const n=(String(c).match(/-?[\d.]+(?:e-?\d+)?/g)||[]).map(Number),k=/^color/.test(c)?255:1;return n.length<3?null:[n[0]*k,n[1]*k,n[2]*k,n[3]===undefined?1:n[3]]};
+/* toque e não é da Apple: tablet ou celular Android, mesmo quando o Chrome se apresenta como computador */
+const toque=matchMedia('(pointer:coarse)').matches&&!('standalone' in navigator),inst=matchMedia('(display-mode:standalone)').matches,pode=!!(toque&&D.fullscreenEnabled&&R.requestFullscreen);
+const cheia=()=>!!D.fullscreenElement,guarda=v=>{try{v?localStorage.setItem(K,'1'):localStorage.removeItem(K)}catch(e){}},quer=()=>{try{return localStorage.getItem(K)==='1'}catch(e){return false}};
+let volta=pode&&quer();
+let ped=0;/* junta os pedidos e mede uma vez só, na hora de pintar: medir antes obrigava o navegador a calcular a tela duas vezes */
+const cor=()=>{if(!ped)ped=requestAnimationFrame(()=>{ped=0;pinta()})};
+function pinta(){let c=num(getComputedStyle(pr).color);if(!c||!mt)return;if(toque&&inst)D.querySelectorAll('.ovl').forEach(o=>{const v=num(getComputedStyle(o).backgroundColor);if(v)c=c.map((x,i)=>i<3?x*(1-v[3])+v[i]*v[3]:1)});/* janela aberta escurece a tela: a barra acompanha */
+const h='#'+c.slice(0,3).map(x=>Math.round(Math.max(0,Math.min(255,x))).toString(16).padStart(2,'0')).join('');if(mt.content!==h)mt.content=h}
+function chave(){const b=D.getElementById('tc');if(!b)return;const on=cheia()||volta;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))}
+function tudo(){R.classList.toggle('barra',toque&&inst&&!cheia());cor();chave()}
+const entra=()=>{volta=false;return R.requestFullscreen({navigationUI:'hide'}).catch(()=>{}).then(tudo)};
+if(pode){D.getElementById('tcw').hidden=false;
+D.getElementById('tc').onclick=()=>{if(cheia()||volta){volta=false;guarda(false);if(cheia())D.exitFullscreen().catch(()=>{}).then(tudo);else chave()}else{guarda(true);entra()}};
+D.addEventListener('click',e=>{if(volta&&!cheia()&&!e.target.closest('#tcw'))entra()},true);
+D.addEventListener('fullscreenchange',tudo);
+/* saiu com o "voltar" do Android: fica com a barra até reabrir o app ou voltar para ele */
+D.addEventListener('visibilitychange',()=>{if(D.visibilityState==='visible'&&quer()&&!cheia()){volta=true;chave()}})}
+const at=applyTheme;applyTheme=function(){const x=at.apply(this,arguments);cor();return x};
+if(toque&&inst){const o=new MutationObserver(cor);o.observe(D.body,{childList:true});o.observe(D.getElementById('modal'),{childList:true})}
+tudo();return{cor,entra}})();
